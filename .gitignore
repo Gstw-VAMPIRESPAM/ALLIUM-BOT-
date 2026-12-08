@@ -7,3 +7,6 @@ dados/*.mp4
 dados/*.webp
 dados/*.json
 node_modules/
+
+.env.tmp
+sessao/
