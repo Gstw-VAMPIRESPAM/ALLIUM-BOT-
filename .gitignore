@@ -1,0 +1,9 @@
+.env
+*.env
+auth_info/
+auth_info_baileys/
+dados/*.mp3
+dados/*.mp4
+dados/*.webp
+dados/*.json
+node_modules/

@@ -1,0 +1,182 @@
+const { comandoUtilRapido } = require('./util_rapido');
+const { gerenciarProfessor } = require('./professor_ia');
+const { comandoAnalisarFig } = require('./analisar_fig');
+const { comandoFortnitePt } = require('./fortnite_pt');
+const { comandoBrawlTag } = require('./brawl_tag');
+const config = require('../config');
+const { comandosGeral } = require('./geral');
+const { comandoMenuEnquete } = require('./menu_enquete');
+const { comandosDiversao } = require('./diversao');
+const { comandosGrupo } = require('./grupo');
+const { comandosDono } = require('./dono');
+const { comandosChavesIa } = require('./chaves_ia');
+const { comandosTokens } = require('./tokens');
+const { comandosExtras } = require('./extras');
+const { comandosSuperPack } = require('./super_pack');
+const { comandosJogosGrupo } = require('./jogos_grupo');
+const { comandosBlocoB } = require('./bloco_b');
+const { comandosBlocoC } = require('./bloco_c');
+const { comandosDuolingo } = require('./duolingo');
+const { comandosReconhecer } = require('./reconhecer');
+const { comandosFigurinhas } = require('./figurinhas');
+const { comandosEconomia } = require('./economia');
+const { comandosJogosSangue } = require('./jogos_sangue');
+const { comandosMercado } = require('./mercado');
+const { comandosDownloads } = require('./downloads');
+const { comandosBaixarLink } = require('./baixar_link');
+const { comandosPlay } = require('./play');
+const { comandoDoar } = require('./doar');
+const { comandosDropsECruz } = require('./drops');
+const { comandosDuelo } = require('./duelo');
+const { comandosPesquisas } = require('./pesquisas');
+const { comandoVinil } = require('./vinil');
+const { comandosMemes } = require('./memes');
+const { comandoEditorAudio } = require('./editoraudio');
+const { comandoAtividade } = require('./atividade');
+const { comandosModeracao } = require('./moderacao');
+const { comandoOcultoRd } = require('./oculto');
+const { comandoAfk } = require('./afk');
+const { comandosSistema, lerConfig, salvarConfig } = require('./sistema');
+
+const cmdsBrincadeiras = [
+  'perfil', 'saldo', 'sangue', 'carteira', 'caraoucoroa', 'dadoaposta', 'apostadado', 'slots', 'cassino', 'cniquel', 'roletarussa', 'rr', 'tudoonada', 'blackjack', '21', 'bau', 'topricos', 'toprico', 'topnivel', 'ranknivel', 'diario', 'daily', 'caçar', 'cacar', 'trabalhar', 'apostar',
+  'roubar', 'assaltar', 'saquear', 'aviator', 'morcego', 'ritual', 'escudo', 'proteger', 'curar', 'rank', 'top', 'mercado', 'loja', 'comprar', 'equipar', 'titulos', 'bolsa', 'mochila',
+  'doar', 'transferir', 'emprestar', 'cruz', 'crucifixo', 'curar', 'libertar', 'daritem', 'doaritem', 'coletardrop', 'coletar',
+  'apostacasada', 'duelo', 'aceitar', 'recusar', 'jogo',
+  'dado', 'd6', 'gado', 'qi', 'sorte', 'fatos', 'verdade', 'desafio', 'morder', 'abracar', 'tapa', 'moeda', 'caraoucoroa', 'escolha', 'chance', 'ship', 'falar'
+];
+
+// Comandos exclusivos para Dono, Subdonos e VIPs
+const cmdsVip = ['ia', 'grok', 'gemini', 'perguntar', 'ver', 'analisar', 'lerimg', 'ocr', 'resumir', 'corrigir', 'sinopse', 'historia', 'codigo', 'conselho', 'vinil', 'bass', 'nightcore', 'slowed', 'esquilo', 'robo', 'reverso'];
+
+async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, responder, reagir) {
+  if (await comandoBrawlTag({ sock, from, msg, comando, consulta: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
+  if (await comandoFortnitePt({ sock, from, msg, comando, consulta: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
+  if (await comandoAnalisarFig({ sock, from, msg, comando, responder, reagir })) return true;
+  if (await comandoUtilRapido({ sock, from, msg, comando, consulta: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
+  if (await gerenciarProfessor({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, consulta: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
+  const remetente = msg.key.participant || msg.key.remoteJid;
+  const senderPn = msg.key.participantAlt || msg.key.remoteJidAlt || '';
+  const isGrupo = from.endsWith('@g.us');
+  const cfg = lerConfig();
+  if (!cfg.subdonos) cfg.subdonos = [];
+  if (!cfg.vips) cfg.vips = [];
+  if (!cfg.brincadeiras) cfg.brincadeiras = {};
+
+  const isDono = remetente.includes(config.numeroDono) || senderPn.includes(config.numeroDono) || remetente.includes(config.lidDono) || nomeUsuario === config.nomeDono;
+  const isSubdono = cfg.subdonos.includes(remetente);
+  const isVip = isDono || isSubdono || cfg.vips.includes(remetente);
+
+
+  const cmdsStaffGrupo = ['bemvindo', 'marcar', 'abrir', 'fechar', 'ban', 'promover', 'rebaixar', 'mute', 'silenciar', 'desmute', 'brincadeiras'];
+  const cmdsExigemBotAdm = ['abrir', 'fechar', 'ban', 'promover', 'rebaixar', 'mute', 'silenciar', 'desmute'];
+
+  if (isGrupo && cmdsStaffGrupo.includes(comando)) {
+    let isUserAdm = false;
+    let isBotAdm = false;
+    try {
+      const meta = await sock.groupMetadata(from);
+      const botNum = (sock.user?.id || '').split(':')[0].split('@')[0];
+      const botLid = (sock.user?.lid || '').split(':')[0].split('@')[0];
+      const remNum = remetente.split(':')[0].split('@')[0];
+      const pnNum = senderPn.split(':')[0].split('@')[0];
+
+      for (const p of meta.participants) {
+        const ehAdm = p.admin === 'admin' || p.admin === 'superadmin';
+        if (!ehAdm) continue;
+        const pId = (p.id || '').split(':')[0].split('@')[0];
+        const pPn = (p.phoneNumber || '').split(':')[0].split('@')[0];
+        if ([remNum, pnNum].filter(Boolean).some(n => n === pId || n === pPn)) isUserAdm = true;
+        if ([botNum, botLid].filter(Boolean).some(n => n === pId || n === pPn)) isBotAdm = true;
+      }
+    } catch {}
+
+    if (!isUserAdm && !isDono && !isSubdono) {
+      await reagir('🚫');
+      return responder('🚫 *Apenas administradores do grupo ou o Criador podem usar funções de staff!*');
+    }
+    if (cmdsExigemBotAdm.includes(comando) && !isBotAdm) {
+      await reagir('❌');
+      return responder('❌ *Eu não sou administrador deste grupo para executar funções de staff!* Promova-me a ADM primeiro.');
+    }
+  }
+
+  if (comando === 'brincadeiras') {
+    if (!isGrupo) return responder('🩸 No privado as brincadeiras já ficam sempre ativas!');
+    if (args[0] === '1') {
+      cfg.brincadeiras[from] = true;
+      salvarConfig(cfg);
+      await reagir('🧄');
+      return responder('🦇 *Modo Brincadeiras & Drops ATIVADO* neste grupo!');
+    } else if (args[0] === '0') {
+      cfg.brincadeiras[from] = false;
+      salvarConfig(cfg);
+      await reagir('🧄');
+      return responder('⚰️ *Modo Brincadeiras & Drops DESATIVADO* neste grupo!');
+    }
+    return responder('Use *' + config.prefixo + 'brincadeiras 1* ou *' + config.prefixo + 'brincadeiras 0*.');
+  }
+
+  if (comando === 'addsubdono' && isDono) {
+    const ctx = msg.message?.extendedTextMessage?.contextInfo;
+    const alvo = ctx?.mentionedJid?.[0] || ctx?.participant;
+    if (!alvo) return responder('❌ Marque ou responda quem será Subdono!');
+    if (!cfg.subdonos.includes(alvo)) cfg.subdonos.push(alvo);
+    salvarConfig(cfg);
+    await reagir('🧄');
+    return responder('🛡️ *Novo Subdono registrado permanentemente!*');
+  }
+
+  const livreNoPv = ['dono', 'criador', 'relatorio', 'reportar', 'bug', 'sugestao', 'meuid'];
+  if (!isGrupo && !isVip && !livreNoPv.includes(comando)) {
+    await reagir('💎');
+    return responder('💎 *No privado (PV), o bot responde apenas ao Dono, Subdonos e VIPs!*\n👉 Use *' + config.prefixo + 'dono* para falar com o criador.');
+  }
+
+  if (cmdsVip.includes(comando) && !isVip) {
+    await reagir('💎');
+    return responder('💎 *Comando exclusivo para VIPs, Subdonos e Dono!* Peça ao criador para ativar seu VIP.');
+  }
+
+  if (isGrupo && cmdsBrincadeiras.includes(comando) && !cfg.brincadeiras[from]) {
+    await reagir('🔒');
+    return responder('🔒 As brincadeiras estão desativadas neste grupo. Um admin pode ativar com *' + config.prefixo + 'brincadeiras 1*.');
+  }
+
+  if (await comandoOcultoRd(sock, msg, comando, args, isDono, isSubdono, responder, reagir)) return;
+  if (await comandosModeracao(sock, msg, comando, args, texto, from, remetente, isDono, isSubdono, responder, reagir)) return;
+  if (await comandoAfk(sock, msg, comando, texto, from, remetente, nomeUsuario, responder, reagir)) return;
+  if (await comandosDropsECruz(sock, msg, comando, args, from, remetente, nomeUsuario, responder, reagir)) return;
+  if (await comandosDuelo(sock, msg, comando, args, from, remetente, responder, reagir)) return;
+  if (await comandosPesquisas(sock, msg, comando, texto, from, responder, reagir)) return;
+  if (await comandoVinil(sock, msg, comando, from, responder, reagir)) return;
+  if (await comandosMemes(sock, msg, comando, texto, from, responder, reagir)) return;
+  if (await comandoEditorAudio(sock, msg, comando, from, responder, reagir)) return;
+  if (await comandoAtividade(sock, msg, comando, args, from, remetente, isDono, isSubdono, responder, reagir)) return;
+  if (await comandosSistema(sock, msg, comando, args, texto, from, remetente, responder, reagir)) return;
+  if (await comandoMenuEnquete(sock, msg, comando, args, from, responder, reagir)) return;
+  if (await comandosGeral(sock, msg, comando, args, texto, from, remetente, isDono, isSubdono, nomeUsuario, responder, reagir)) return;
+  if (await comandosFigurinhas(sock, msg, comando, args, texto, from, remetente, responder, reagir)) return;
+  if (await comandosBaixarLink(sock, msg, comando, texto, from, remetente, responder, reagir)) return;
+  if (await comandosDownloads(sock, msg, comando, args, texto, from, remetente, responder, reagir)) return;
+  if (await comandosPlay(sock, msg, comando, texto, from, remetente, responder, reagir)) return;
+  if (await comandosJogosSangue(sock, msg, comando, args, from, remetente, nomeUsuario, responder, reagir)) return;
+  if (await comandosEconomia(sock, msg, comando, args, texto, from, remetente, nomeUsuario, responder, reagir)) return;
+  if (await comandosMercado(sock, msg, comando, args, texto, from, remetente, nomeUsuario, responder, reagir)) return;
+  if (await comandoDoar(sock, msg, comando, args, from, remetente, responder, reagir)) return;
+  if (await comandosEconomia(sock, msg, comando, args, texto, from, remetente, nomeUsuario, responder, reagir)) return;
+  if (await comandosDiversao(sock, msg, comando, args, texto, from, nomeUsuario, responder, reagir)) return;
+  if (await comandosGrupo(sock, msg, comando, args, texto, from, nomeUsuario, responder, reagir)) return;
+  if (await comandosReconhecer(sock, msg, comando, texto, from, responder, reagir)) return;
+  if (await comandosDuolingo(sock, msg, comando, args, texto, from, remetente, responder, reagir)) return;
+  if (await comandosBlocoC(sock, msg, comando, args, texto, from, remetente, responder, reagir)) return;
+  if (await comandosBlocoB(sock, msg, comando, args, texto, from, responder, reagir)) return;
+  if (await comandosJogosGrupo(sock, msg, comando, args, texto, from, remetente, responder, reagir)) return;
+  if (await comandosSuperPack(sock, msg, comando, args, texto, from, remetente, responder, reagir)) return;
+  if (await comandosExtras(sock, msg, comando, args, texto, from, remetente, isDono, isSubdono, responder, reagir)) return;
+  if (await comandosTokens(sock, msg, comando, args, from, isDono, responder, reagir)) return;
+  if (await comandosChavesIa(comando, args, isDono, responder, reagir)) return;
+  if (await comandosDono(sock, msg, comando, args, texto, from, remetente, nomeUsuario, isDono, isVip, responder, reagir)) return;
+}
+
+module.exports = { executarCase };
