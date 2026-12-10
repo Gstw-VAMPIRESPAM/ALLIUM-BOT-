@@ -41,26 +41,18 @@ var import_ffmpeg = require("./ffmpeg.js");
 var import_webp = require("./webp.js");
 const STICKER_SIZE = 512;
 const MAX_STATIC_BYTES = 1e5;
-const MAX_ANIMATED_BYTES = 1100 * 1024;
+const MAX_ANIMATED_BYTES = 1000 * 1024;
 const MAX_SECONDS = 15;
 const DEFAULT_SECONDS = 15;
 const MAX_SOUND_SECONDS = 15;
-const MAX_SOUND_BYTES = 1100 * 1024;
+const MAX_SOUND_BYTES = 1000 * 1024;
 const MAX_INPUT_BYTES = 16 * 1024 * 1024;
 const MAX_AUDIO_BYTES = Math.max(256e3, MAX_SOUND_SECONDS * 12e3);
 const MAX_VIDEO_PIXELS = 4096 * 2304;
 const MAX_IMAGE_PIXELS = 1e8;
 const METADATA_RESERVE = 2e3;
 const SILENCE_DB = -50;
-const LADDER = [
-  [15, 60, 512],
-  [12, 50, 512],
-  [10, 45, 448],
-  [10, 35, 384],
-  [8, 30, 320],
-  [6, 25, 256],
-  [5, 20, 192]
-];
+const LADDER = JSON.parse('[[15,55,384],[15,45,336],[15,38,304],[14,36,272],[12,34,256],[12,28,224]]');
 function withMetadata(webp, meta) {
   return meta?.packName || meta?.publisher ? (0, import_webp.addStickerMetadata)(webp, meta) : webp;
 }
@@ -93,10 +85,11 @@ function stepFilter(fit, [fps, , detail], w, h, prefix = "") {
   const steps = [prefix, `fps=${fps}`];
   if (detail < S) {
     const dw = Math.max(2, Math.round(w * detail / S / 2) * 2), dh = Math.max(2, Math.round(h * detail / S / 2) * 2);
-    steps.push(`scale=${dw}:${dh}:flags=area`, `scale=${w}:${h}:flags=bicubic`);
+    steps.push(`scale=${dw}:${dh}:flags=lanczos`);
   }
   if (fit === "inteiro") {
-    steps.push("format=rgba", `pad=${S}:${S}:(ow-iw)/2:(oh-ih)/2:color=black@0`, "format=yuva420p");
+    const padS = detail < S ? detail : S;
+    steps.push("format=rgba", `pad=${padS}:${padS}:(ow-iw)/2:(oh-ih)/2:color=black@0`, "format=yuva420p");
   } else steps.push("format=yuv420p");
   return steps.filter(Boolean).join(",");
 }
@@ -115,8 +108,7 @@ async function encodeWebp(source, output, filter, quality, timeoutMs = 12e4) {
     "0",
     "-quality",
     String(quality),
-    "-compression_level",
-    "4",
+    "-compression_level", "4",
     "-loop",
     "0",
     "-f",
@@ -203,8 +195,7 @@ async function stillToAnimated(webp, durationMs) {
       "0",
       "-quality",
       "80",
-      "-compression_level",
-      "4",
+      "-compression_level", "1",
       "-loop",
       "0",
       "-f",
@@ -238,8 +229,7 @@ async function createStaticSticker(input, fit = "cortar", meta) {
         "libwebp",
         "-quality",
         String(quality),
-        "-compression_level",
-        "6",
+        "-compression_level", "1",
         "-f",
         "webp",
         output
@@ -322,7 +312,7 @@ async function createAnimatedSticker(input, options = {}) {
       const select = `select='between(t,0,${win})+between(t,${mid.toFixed(2)},${(mid + win).toFixed(2)})+between(t,${end.toFixed(2)},${seconds.toFixed(2)})',setpts=N/${baseFps}/TB`;
       const fitsEstimate = async (i) => {
         const size = await encodeWebp(base, (0, import_node_path.join)(dir, `amostra-${i}.webp`), stepFilter(fit, LADDER[i], w, h, select), LADDER[i][1], 6e4);
-        return size * seconds / (3 * win) <= limit * 0.85;
+        return size * seconds / (3 * win) <= limit * 0.90;
       };
       first = await timed("estimar", async () => {
         const check = (steps) => Promise.all(steps.map(fitsEstimate));
@@ -342,7 +332,7 @@ async function createAnimatedSticker(input, options = {}) {
     if (!sticker) throw sound ? new import_ffmpeg.ConversionError("N\xE3o consegui deixar a anima\xE7\xE3o abaixo de 1 MB. Tente um trecho mais curto.", "LIMITE-1MB") : new import_ffmpeg.ConversionError("N\xE3o consegui deixar a anima\xE7\xE3o abaixo de 500 KB. Tente um trecho mais curto.", "LIMITE-500KB");
     const webp = (0, import_webp.inspectWebp)(sticker);
     if (!webp.animated || webp.frames < 2) throw new import_ffmpeg.ConversionError("Esse v\xEDdeo \xE9 curto ou parado demais para virar anima\xE7\xE3o.", "ANIMACAO");
-    if (webp.width !== STICKER_SIZE || webp.height !== STICKER_SIZE) throw new import_ffmpeg.ToolError(`Figurinha saiu com ${webp.width}\xD7${webp.height}.`);
+    if (webp.width < 192 || webp.height < 192) throw new import_ffmpeg.ToolError(`Figurinha saiu pequena: ${webp.width}x${webp.height}.`);
     const audio = await audioTask;
     return {
       sticker,

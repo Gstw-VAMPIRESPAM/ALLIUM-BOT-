@@ -3,9 +3,10 @@ const fs = require('fs');
 const { exec } = require('child_process');
 const config = require('../config');
 
-function gerarVinilRaw(caminhoRaw, tamanho = 300) {
+function gerarVinilRaw(caminhoRaw, tamanho = 240) {
   const buf = Buffer.alloc(tamanho * tamanho * 4);
   const centro = tamanho / 2;
+  const raio = centro - 4;
 
   for (let y = 0; y < tamanho; y++) {
     for (let x = 0; x < tamanho; x++) {
@@ -15,32 +16,31 @@ function gerarVinilRaw(caminhoRaw, tamanho = 300) {
       const angulo = Math.atan2(dy, dx);
       const idx = (y * tamanho + x) * 4;
 
-      let r = 13, g = 13, b = 13;
+      let r = 13, g = 13, b = 13, a = 0;
 
-      if (dist <= 145) {
-        if (dist <= 13) {
-          r = 10; g = 10; b = 10; // Furo central
+      if (dist <= raio) {
+        a = 255;
+        if (dist <= 12) {
+          r = 13; g = 13; b = 13;
         } else if (dist <= 16) {
-          r = 110; g = 110; b = 110; // Anel metálico interno
-        } else if (dist <= 52) {
-          // Rótulo central carmesim com detalhe
-          r = (dist > 43 && dist < 46) ? 75 : 155;
-          g = 0;
-          b = (dist > 43 && dist < 46) ? 18 : 36;
+          r = 140; g = 140; b = 140;
+        } else if (dist <= 44) {
+          r = (dist > 36 && dist < 39) ? 90 : 170;
+          g = 15;
+          b = (dist > 36 && dist < 39) ? 25 : 40;
         } else {
-          // Disco preto com sulcos circulares e reflexo diagonal realista
-          const sulco = Math.sin(dist * 1.1) > 0.3 ? 10 : 0;
-          const brilho = Math.pow(Math.abs(Math.cos(angulo - 0.78)), 10) * 55;
-          r = Math.min(255, 22 + sulco + brilho);
-          g = Math.min(255, 22 + sulco + brilho);
-          b = Math.min(255, 24 + sulco + brilho);
+          const sulco = Math.sin(dist * 1.2) > 0.3 ? 12 : 0;
+          const brilho = Math.pow(Math.abs(Math.cos(angulo - 0.78)), 8) * 65;
+          r = Math.min(255, 24 + sulco + brilho);
+          g = Math.min(255, 24 + sulco + brilho);
+          b = Math.min(255, 28 + sulco + brilho);
         }
       }
 
       buf[idx] = r;
       buf[idx + 1] = g;
       buf[idx + 2] = b;
-      buf[idx + 3] = 255;
+      buf[idx + 3] = a;
     }
   }
   fs.writeFileSync(caminhoRaw, buf);
@@ -52,6 +52,7 @@ async function comandoVinil(sock, msg, comando, from, responder, reagir) {
   const quoted = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
   const isAudio = msg.message?.audioMessage || quoted?.audioMessage;
   const isVideo = msg.message?.videoMessage || quoted?.videoMessage;
+  const isImg = quoted?.imageMessage;
 
   if (!isAudio && !isVideo) {
     await reagir('❌');
@@ -64,30 +65,52 @@ async function comandoVinil(sock, msg, comando, from, responder, reagir) {
   const idTemp = Date.now();
   const entradaAudio = './dados/vin_aud_' + idTemp;
   const capaExtraida = './dados/vin_cap_' + idTemp + '.jpg';
+  const capaQuad = './dados/vin_sq_' + idTemp + '.png';
   const rawTemp = './dados/vin_raw_' + idTemp + '.rgba';
   const discoPng = './dados/vin_png_' + idTemp + '.png';
   const saidaVideo = './dados/vin_vid_' + idTemp + '.mp4';
 
   fs.writeFileSync(entradaAudio, buffer);
 
-  exec('ffmpeg -y -i ' + entradaAudio + ' -an -vframes 1 ' + capaExtraida, () => {
-    const temCapa = fs.existsSync(capaExtraida) && fs.statSync(capaExtraida).size > 500;
+  exec('ffmpeg -y -i ' + entradaAudio + ' -an -vframes 1 ' + capaExtraida, async () => {
+    let temCapa = fs.existsSync(capaExtraida) && fs.statSync(capaExtraida).size > 500;
 
-    let cmdPrep = '';
-    if (temCapa) {
-      cmdPrep = 'ffmpeg -y -i ' + capaExtraida + ' -vf "scale=300:300:force_original_aspect_ratio=increase,crop=300:300" ' + discoPng + ' && ';
-    } else {
-      gerarVinilRaw(rawTemp, 300);
-      cmdPrep = 'ffmpeg -y -f rawvideo -pix_fmt rgba -s 300x300 -i ' + rawTemp + ' ' + discoPng + ' && ';
+    // Fallback: usa foto de perfil do remetente se o áudio não tiver capa embutida
+    if (!temCapa) {
+      try {
+        const remetente = msg.key.participant || msg.key.remoteJid;
+        const ppUrl = await sock.profilePictureUrl(remetente, 'image');
+        if (ppUrl) {
+          const r = await fetch(ppUrl);
+          if (r.ok) {
+            fs.writeFileSync(capaExtraida, Buffer.from(await r.arrayBuffer()));
+            temCapa = true;
+          }
+        }
+      } catch {}
     }
 
-    const cmd = cmdPrep +
-      'ffmpeg -y -loop 1 -framerate 15 -i ' + discoPng + ' -i ' + entradaAudio +
-      ' -vf "rotate=t*1.8:c=#0d0d0d:ow=300:oh=300"' +
-      ' -map 0:v -map 1:a -c:v libx264 -preset ultrafast -crf 30 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest -t 60 ' + saidaVideo;
+    gerarVinilRaw(rawTemp, 240);
+
+    let cmd = '';
+    if (temCapa) {
+      // Monta capa quadrada à esquerda + disco preto girando saindo pela lateral direita (sem fundo borrado)
+      cmd =
+        'ffmpeg -y -f rawvideo -pix_fmt rgba -s 240x240 -i ' + rawTemp + ' ' + discoPng + ' && ' +
+        'ffmpeg -y -i ' + capaExtraida + ' -vf "scale=240:240:force_original_aspect_ratio=increase,crop=240:240" ' + capaQuad + ' && ' +
+        'ffmpeg -y -f lavfi -i color=c=0x0d0d0d:s=420x280:r=15 -loop 1 -framerate 15 -i ' + discoPng + ' -loop 1 -framerate 15 -i ' + capaQuad + ' -i ' + entradaAudio +
+        ' -filter_complex "[1:v]rotate=t*2.0:c=none:ow=240:oh=240[disc];[0:v][disc]overlay=155:20[bg];[bg][2:v]overlay=25:20[v]"' +
+        ' -map "[v]" -map 3:a -c:v libx264 -preset ultrafast -crf 28 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest -t 60 ' + saidaVideo;
+    } else {
+      cmd =
+        'ffmpeg -y -f rawvideo -pix_fmt rgba -s 240x240 -i ' + rawTemp + ' ' + discoPng + ' && ' +
+        'ffmpeg -y -loop 1 -framerate 15 -i ' + discoPng + ' -i ' + entradaAudio +
+        ' -vf "rotate=t*2.0:c=#0d0d0d:ow=280:oh=280"' +
+        ' -map 0:v -map 1:a -c:v libx264 -preset ultrafast -crf 28 -pix_fmt yuv420p -c:a aac -b:a 96k -shortest -t 60 ' + saidaVideo;
+    }
 
     exec(cmd, async (err) => {
-      [entradaAudio, capaExtraida, rawTemp, discoPng].forEach(f => { if (fs.existsSync(f)) fs.unlinkSync(f); });
+      [entradaAudio, capaExtraida, capaQuad, rawTemp, discoPng].forEach(f => { if (fs.existsSync(f)) fs.unlinkSync(f); });
 
       if (err || !fs.existsSync(saidaVideo)) {
         await reagir('❌');
@@ -96,7 +119,7 @@ async function comandoVinil(sock, msg, comando, from, responder, reagir) {
 
       await sock.sendMessage(from, {
         video: fs.readFileSync(saidaVideo),
-        ptv: true
+        caption: '💿 *Vinil*'
       }, { quoted: msg });
       fs.unlinkSync(saidaVideo);
     });

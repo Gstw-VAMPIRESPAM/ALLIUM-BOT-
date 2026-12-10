@@ -1,3 +1,11 @@
+const { comandoMecanicasExtras } = require('./mecanicas_extras');
+const { comandoNovidadesPack } = require('./novidades_pack');
+const { comandoPublicosNovos } = require('./publicos_novos');
+const { comandoIaVipNovos } = require('./ia_vip_novos');
+const { comandoMenusCompletos } = require('./menus_completos');
+const { comandoVipPlus } = require('./vip_plus');
+const { comandoIdiomasPro } = require('./idiomas_pro');
+const { comandoExtrasUtil2 } = require('./extras_util2');
 const { comandoUtilRapido } = require('./util_rapido');
 const { gerenciarProfessor } = require('./professor_ia');
 const { comandoAnalisarFig } = require('./analisar_fig');
@@ -50,6 +58,32 @@ const cmdsBrincadeiras = [
 const cmdsVip = ['ia', 'grok', 'gemini', 'perguntar', 'ver', 'analisar', 'lerimg', 'ocr', 'resumir', 'corrigir', 'sinopse', 'historia', 'codigo', 'conselho', 'vinil', 'bass', 'nightcore', 'slowed', 'esquilo', 'robo', 'reverso'];
 
 async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, responder, reagir) {
+  
+  const _jogosBloqueadosSelo = [
+    'caçar','cacar','trabalhar','apostar','roubar','assaltar','saquear',
+    'slots','cassino','cniquel','roletarussa','rr','tudoonada','blackjack','21',
+    'caraoucoroa','dadoaposta','apostadado','aviator','morcego','bau',
+    'quiz','akinator','duolingo','duovoz','velha','forca','vf','termo','bandeira','impostor','masmorra','dueloaposta'
+  ];
+  if (_jogosBloqueadosSelo.includes(comando)) {
+    try {
+      const _uDb = JSON.parse(require('fs').readFileSync('./dados/usuarios.json', 'utf8'));
+      const _rem = msg.key.participant || msg.key.remoteJid || '';
+      const _u = _uDb[_rem];
+      if (_u && _u.seladoAte && Date.now() < _u.seladoAte) {
+        const _s = Math.ceil((_u.seladoAte - Date.now()) / 1000);
+        await reagir('✝️');
+        return responder('✝️ *VOCÊ ESTÁ SELADO POR UMA CRUZ!*\nTodos os jogos e apostas estão bloqueados por *' + _s + 's*.\n💧 Peça para alguém usar *' + config.prefixo + 'libertar @você*!');
+      }
+    } catch {}
+  }
+
+  if (await comandoMenusCompletos({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder })) return true;
+  if (await comandoMecanicasExtras({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) return true;
+  if (await comandoNovidadesPack({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder, reagir })) return true;
+  if (await comandoPublicosNovos({ sock, from, msg, comando, responder, reagir })) return true;
+  if (await comandoIaVipNovos({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder, reagir })) return true;
+  if (await comandoVipPlus({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder, reagir })) return true;
   if (await comandoBrawlTag({ sock, from, msg, comando, consulta: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
   if (await comandoFortnitePt({ sock, from, msg, comando, consulta: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
   if (await comandoAnalisarFig({ sock, from, msg, comando, responder, reagir })) return true;

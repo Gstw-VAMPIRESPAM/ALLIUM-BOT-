@@ -58,6 +58,10 @@ function checarConquistas(user) {
   if ((user.doacoesFeitas || 0) >= 100) dar('Santo do Sangue Eterno 🕊️');
   if ((user.titulosObtidos || []).length >= 5) dar('Colecionador de Relíquias 🏺');
   if ((user.titulosObtidos || []).length >= 12) dar('Arquivista Imortal 📜');
+  if ((user.titulosObtidos || []).length >= 15) dar('Colecionador Supremo 🏺');
+  if ((user.sangue || 0) >= 100000000) dar('Mão de Midas ✨');
+  if ((user.titulosObtidos || []).length >= 15) dar('Colecionador Supremo 🏺');
+  if ((user.sangue || 0) >= 100000000) dar('Mão de Midas ✨');
   if ((user.duelosVencidos || 0) >= 5) dar('Carrasco da Cripta ⚔️');
   if ((user.duelosVencidos || 0) >= 25) dar('Senhor da Arena 🩸');
   if ((user.sangue || 0) >= 100000) dar('Milionário das Trevas 💰');
@@ -126,6 +130,9 @@ async function comandosEconomia(sock, msg, comando, args, texto, from, remetente
       if (sorte <= 10) {
         const lucro = valor * 6;
         user.sangue += lucro;
+        user.derrotasSeguidas = 0;
+        user.vitoriasApostas = (user.vitoriasApostas || 0) + 1;
+        if (user.vitoriasApostas >= 50) dar('Magnata das Apostas 🎲');
         user.vitoriasSeguidas = (user.vitoriasSeguidas || 0) + 1;
         user.jackpotsSeguidos = (user.jackpotsSeguidos || 0) + 1;
         user.derrotasSeguidas = 0;
@@ -142,6 +149,8 @@ async function comandosEconomia(sock, msg, comando, args, texto, from, remetente
         await responder('🎰 *VENCEU (2x)!* (Sorte: ' + sorte + '/100)\nGanhou *+' + valor + ' 🩸*! (Vitórias seguidas: ' + user.vitoriasSeguidas + 'x)\nSaldo: *' + user.sangue + ' 🩸*' + msgConq);
       } else {
         user.sangue -= valor;
+        user.derrotasSeguidas = (user.derrotasSeguidas || 0) + 1;
+        if (user.derrotasSeguidas >= 20) dar('Bobo da Corte 🤡');
         user.vitoriasSeguidas = 0;
         user.jackpotsSeguidos = 0;
         user.derrotasSeguidas = (user.derrotasSeguidas || 0) + 1;
@@ -181,6 +190,7 @@ async function comandosEconomia(sock, msg, comando, args, texto, from, remetente
         const roubado = Math.min(vitima.sangue, crypto.randomInt(25, 90));
         vitima.sangue -= roubado;
         user.sangue += roubado;
+        if (roubado >= 50000) dar('Ladrão Fantasma 🎭');
         user.roubosFeitos = (user.roubosFeitos || 0) + 1;
         const msgConq = checarConquistas(user);
         salvarDb(db);
@@ -198,9 +208,12 @@ async function comandosEconomia(sock, msg, comando, args, texto, from, remetente
     case 'top':
       await reagir('🧄');
       const lista = Object.entries(db).filter(([id, d]) => d.nome && d.nome !== 'Alvo').sort((a, b) => b[1].sangue - a[1].sangue).slice(0, 5);
+      const medalhas = ['🥇', '🥈', '🥉', '4️⃣', '5️⃣'];
       let txtRank = '🏆 *RANKING DOS VAMPIROS (TOP 5)*\n\n';
       lista.forEach(([id, dados], i) => {
-        txtRank += (i + 1) + 'º *' + dados.nome + '* — ' + dados.sangue + ' 🩸 (Nv. ' + dados.nivel + ')\n';
+        const qtd = Number(dados.sangue || 0).toLocaleString('pt-BR');
+        const tit = dados.titulo ? ' _[' + dados.titulo + ']_' : '';
+        txtRank += medalhas[i] + ' *' + dados.nome + '*' + tit + '\n   🩸 *' + qtd + '* | ⭐ Nv. ' + (dados.nivel || 1) + '\n\n';
       });
       await responder(txtRank);
       return true;

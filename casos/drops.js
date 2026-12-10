@@ -103,6 +103,7 @@ async function comandosDropsECruz(sock, msg, comando, args, from, remetente, nom
     }
 
     if (comando === 'curar') {
+      return responder('💧 A *Água Benta* não pode ser usada em si mesmo! Peça para outro membro usar *' + p + 'libertar @você*.');
       if (!user.seladoAte || Date.now() >= user.seladoAte) return responder('✨ Você não está selado por nenhuma cruz!');
       user.aguasBentas -= 1;
       user.seladoAte = 0;

@@ -25,12 +25,21 @@ async function verificarAfk(sock, msg, from, remetente, nomeUsuario) {
 
     if (fs.existsSync(caminhoDb)) {
       const db = JSON.parse(fs.readFileSync(caminhoDb));
-      if (db[remetente] && minsFora >= 5) {
-        const blocos10m = Math.min(72, Math.floor(minsFora / 5));
-        const sangueCacado = blocos10m * crypto.randomInt(15, 35);
+      if (db[remetente] && minsFora >= 2) {
+        const blocos = Math.min(288, Math.floor(minsFora / 5) || 1);
+        const nivelMult = 1 + ((db[remetente].nivel || 1) * 0.15);
+        const baseCaca = blocos * crypto.randomInt(250, 600);
+        const sangueCacado = Math.floor(baseCaca * nivelMult);
         db[remetente].sangue += sangueCacado;
+
+        if (!Array.isArray(db[remetente].titulosObtidos)) db[remetente].titulosObtidos = [];
+        if (minsFora >= 360 && !db[remetente].titulosObtidos.includes('Andarilho das Sombras 🌑')) {
+          db[remetente].titulosObtidos.push('Andarilho das Sombras 🌑');
+          msgRetorno += '\n\n🏅 *CONQUISTA DESBLOQUEADA:* *Andarilho das Sombras 🌑* (ficou +6h nas terras distantes)!';
+        }
+
         fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2));
-        msgRetorno += '\n\n🩸 *Você obteve +' + sangueCacado + ' 🩸 Gotas de Sangue durante sua ida às terras distantes para caçar!*';
+        msgRetorno += '\n\n🩸 *Você obteve +' + sangueCacado.toLocaleString('pt-BR') + ' 🩸 Gotas de Sangue durante sua caçada nas terras distantes!*';
       }
     }
 

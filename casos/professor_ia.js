@@ -3,6 +3,34 @@ const path = require('path');
 const { execFileSync } = require('child_process');
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 
+function verificarVipOuDono(remetente) {
+  const num = (remetente || '').replace(/\D/g, '');
+  if (!num) return false;
+  try {
+    const cfg = require('../config');
+    const dono = (cfg.numeroDono || cfg.dono || '').replace(/\D/g, '');
+    if (dono && num.includes(dono)) return true;
+    if (Array.isArray(cfg.vips) && cfg.vips.some(v => String(v).replace(/\D/g, '') === num)) return true;
+  } catch {}
+  try {
+    const pathDados = './dados';
+    for (const arq of fs.readdirSync(pathDados)) {
+      if (!arq.endsWith('.json')) continue;
+      const conteudo = fs.readFileSync(pathDados + '/' + arq, 'utf8');
+      if (conteudo.includes(num)) {
+        const j = JSON.parse(conteudo);
+        if (Array.isArray(j) && j.some(x => String(x).replace(/\D/g, '') === num)) return true;
+        if (j && typeof j === 'object') {
+          const u = j[remetente] || j[num + '@s.whatsapp.net'] || j[num];
+          if (u && (u.vip === true || u.isVip === true || (typeof u.vipExpira === 'number' && u.vipExpira > Date.now()))) return true;
+          if (Array.isArray(j.vips) && j.vips.some(v => String(v).replace(/\D/g, '') === num)) return true;
+        }
+      }
+    }
+  } catch {}
+  return false;
+}
+
 const SESSOES_PROF = new Map();
 
 const MAPA_IDIOMAS = {
@@ -26,7 +54,7 @@ function getGeminiKey() {
   return (process.env.PROFESSOR_GEMINI_KEY || process.env.GEMINI_API_KEY || process.env.API_KEY || '').trim();
 }
 
-function chamarGemini(parts) {
+function chamarGemini(parts, sessaoObj = null) {
   const key = getGeminiKey();
   if (!key) throw new Error('SEM_KEY');
   const proto = 'https:/' + '/';
@@ -79,7 +107,8 @@ async function enviarLicaoComAudios(sock, from, msg, sessao, textoIa) {
 }
 
 async function gerenciarProfessor({ sock, from, remetente, msg, comando, consulta, responder, reagir }) {
-  const chaveSessao = from + '_' + remetente;
+  const isGrupo = (from || '').endsWith('@g.us');
+  const chaveSessao = (remetente || from).split(':')[0];
 
   if (comando === 'sairprof' || comando === 'pararprof') {
     if (SESSOES_PROF.delete(chaveSessao)) {
@@ -89,6 +118,12 @@ async function gerenciarProfessor({ sock, from, remetente, msg, comando, consult
   }
 
   if (comando === 'professor' || comando === 'prof') {
+    if (isGrupo) {
+      return responder('🎓 *O Professor Particular atende apenas no PV (Privado)!*\nChame o bot no privado e envie *' + '*professor [idioma]* para praticar sem interromper o grupo nem o *' + '*duovoz*.');
+    }
+    if (!verificarVipOuDono(chaveSessao)) {
+      return responder('👑 *Recurso Exclusivo VIP!*\nO Professor Particular de pronúncia no PV é exclusivo para membros *VIP*.');
+    }
     const raw = (consulta || 'alemao').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '').trim();
     const infoId = MAPA_IDIOMAS[raw] || { nome: consulta || 'alemão', tts: 'de' };
 
@@ -97,7 +132,10 @@ async function gerenciarProfessor({ sock, from, remetente, msg, comando, consult
     }
 
     await reagir('🎓');
-    const sessao = { idioma: infoId.nome, tts: infoId.tts, nivel: 1, ultimaFrase: '' };
+    const totalKeys = Math.max(1, getListaKeysProf().length);
+    const keyFixa = idxProfKey % totalKeys;
+    idxProfKey = (idxProfKey + 1) % totalKeys;
+    const sessao = { idioma: infoId.nome, tts: infoId.tts, nivel: 1, ultimaFrase: '', keyIdx: keyFixa };
     SESSOES_PROF.set(chaveSessao, sessao);
 
     const promptInicial =
@@ -110,7 +148,7 @@ async function gerenciarProfessor({ sock, from, remetente, msg, comando, consult
       `Depois avise que vou enviar 2 áudios (normal e bem devagar) e que basta responder com um áudio falando a frase (ou digitar *sairprof para encerrar).`;
 
     try {
-      const resp = chamarGemini([{ text: promptInicial }]);
+      const resp = chamarGemini([{ text: promptInicial }], sessao);
       await enviarLicaoComAudios(sock, from, msg, sessao, resp);
       return true;
     } catch (e) {
@@ -123,7 +161,7 @@ async function gerenciarProfessor({ sock, from, remetente, msg, comando, consult
   const sessaoAtiva = SESSOES_PROF.get(chaveSessao);
   const audioMsg = msg?.message?.audioMessage;
 
-  if (sessaoAtiva && audioMsg && !comando) {
+  if (!isGrupo && sessaoAtiva && audioMsg && !comando) {
     await reagir('👂');
     try {
       const audioBuf = await downloadMediaMessage(msg, 'buffer', {});
@@ -145,7 +183,7 @@ async function gerenciarProfessor({ sock, from, remetente, msg, comando, consult
       const avaliacao = chamarGemini([
         { text: promptAvaliacao },
         { inlineData: { mimeType: 'audio/ogg', data: b64Audio } }
-      ]);
+      ], sessaoAtiva);
 
       sessaoAtiva.nivel += 1;
       await enviarLicaoComAudios(sock, from, msg, sessaoAtiva, avaliacao);

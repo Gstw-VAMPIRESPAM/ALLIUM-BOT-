@@ -8,6 +8,19 @@ const { sendSoundSticker, installSoundStickerEncoder, installSoundStickerDecoder
 installSoundStickerEncoder();
 installSoundStickerDecoder();
 
+async function baixarComRetry(mediaMsg, tentativas = 3) {
+  let ultErro;
+  for (let i = 0; i < tentativas; i++) {
+    try {
+      return await downloadMediaMessage(mediaMsg, 'buffer', {});
+    } catch (e) {
+      ultErro = e;
+      await new Promise(r => setTimeout(r, 1200));
+    }
+  }
+  throw ultErro;
+}
+
 const bancoAudios = {};
 
 async function comandosFigurinhas(sock, msg, comando, args, texto, from, remetente, responder, reagir) {
@@ -30,9 +43,9 @@ async function comandosFigurinhas(sock, msg, comando, args, texto, from, remeten
     const fit = texto.toLowerCase().includes('inteiro') ? 'inteiro' : 'cortar';
     const sound = gatilhosSom.includes(comando);
     const mediaMsg = (quoted?.imageMessage || quoted?.videoMessage) ? { message: quoted } : msg;
-    const buffer = await downloadMediaMessage(mediaMsg, 'buffer', {});
+    const buffer = await baixarComRetry(mediaMsg, 3);
     const solicitante = (msg.pushName || "Vampiro").trim();
-    const meta = { pack: "🧄 " + config.nomeBot + " | Solicitado por: " + solicitante, author: "👑 Criador: " + config.nomeDono, emojis: ["🧄", "🦇"] };
+    const meta = { pack: "👤 " + solicitante + " | " + config.nomeBot, author: "🦇 " + config.nomeBot, emojis: ["🧄", "🦇"] };
 
     try {
       if (isVideo) {
@@ -48,7 +61,7 @@ async function comandosFigurinhas(sock, msg, comando, args, texto, from, remeten
           await sock.sendMessage(from, { sticker: res.sticker }, { quoted: msg });
         }
       } else {
-        const res = await createStaticSticker(buffer, fit, meta);
+        const res = await createStaticSticker(buffer, { fit, meta });
         await sock.sendMessage(from, { sticker: res.sticker }, { quoted: msg });
       }
     } catch (e) {

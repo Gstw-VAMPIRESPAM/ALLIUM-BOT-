@@ -1,0 +1,118 @@
+const fs = require('fs');
+const crypto = require('crypto');
+const config = require('../config');
+const caminhoDb = './dados/usuarios.json';
+
+function lerDb() { return fs.existsSync(caminhoDb) ? JSON.parse(fs.readFileSync(caminhoDb)) : {}; }
+function salvarDb(db) { fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2)); }
+
+async function comandoMecanicasExtras({ sock, from, remetente, msg, comando, args, responder, reagir }) {
+  const cmds = ['espelho', 'ampulheta', 'luacheia', 'pentagrama', 'bomba', 'corrida'];
+  if (!cmds.includes(comando)) return false;
+
+  const db = lerDb();
+  const p = config.prefixo;
+  if (!db[remetente]) db[remetente] = { nome: msg.pushName || 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] };
+  const user = db[remetente];
+  const alvo = msg.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0];
+
+  // Bloqueio se estiver selado
+  if (user.seladoAte && Date.now() < user.seladoAte) {
+    const s = Math.ceil((user.seladoAte - Date.now()) / 1000);
+    return responder('✝️ *VOCÊ ESTÁ SELADO!* Aguarde *' + s + 's* ou peça *' + p + 'libertar @você*!');
+  }
+
+  // 1. *espelho @user — Copia o título equipado do alvo
+  if (comando === 'espelho') {
+    if ((user.espelhos || 0) < 1) return responder('🪞 Você não tem *Espelho Sombrio*! Compre na *' + p + 'loja*.');
+    if (!alvo || !db[alvo]) return responder('🪞 Marque alguém! Ex: *' + p + 'espelho @usuario*');
+    user.espelhos -= 1;
+    user.titulo = db[alvo].titulo || 'Recém-Transformado';
+    if (!user.titulosObtidos.includes('Mestre das Sombras 🪞')) user.titulosObtidos.push('Mestre das Sombras 🪞');
+    salvarDb(db);
+    return responder('🪞 *ESPELHO SOMBRIO ATIVADO!* Você copiou o título *' + user.titulo + '*!');
+  }
+
+  // 2. *ampulheta — Avança sua rotação pessoal da loja
+  if (comando === 'ampulheta') {
+    if ((user.ampulhetas || 0) < 1) return responder('⌛ Você não tem *Ampulheta Carmesim*!');
+    user.ampulhetas -= 1;
+    user.offsetLoja = (user.offsetLoja || 0) + 1;
+    salvarDb(db);
+    return responder('⌛ *AMPULHETA QUEBRADA!* Sua vitrine rotativa em *' + p + 'loja* acaba de mudar!');
+  }
+
+  // 3. *luacheia — Ativa bônus 2x na próxima caça
+  if (comando === 'luacheia') {
+    if ((user.orbes || 0) < 1) return responder('🌕 Você não tem *Orbe da Lua Cheia*!');
+    user.orbes -= 1;
+    user.chicotes = (user.chicotes || 0) + 2;
+    salvarDb(db);
+    return responder('🌕 *LUA CHEIA INVOCADA!* Suas próximas *2 caçadas* renderão muito mais sangue!');
+  }
+
+  // 4. *pentagrama @user — Drena 10% do sangue do alvo
+  if (comando === 'pentagrama') {
+    if ((user.pentagramas || 0) < 1) return responder('🔯 Você não tem *Pentagrama Obscuro*!');
+    if (!alvo || alvo === remetente || !db[alvo]) return responder('🔯 Marque um alvo válido! Ex: *' + p + 'pentagrama @usuario*');
+    const vitima = db[alvo];
+    const drenado = Math.max(50, Math.floor((vitima.sangue || 0) * 0.1));
+    if ((vitima.sangue || 0) < drenado) return responder('❌ O alvo está sem sangue suficiente para o ritual.');
+    user.pentagramas -= 1;
+    vitima.sangue -= drenado;
+    user.sangue = (user.sangue || 0) + drenado;
+    if (!user.titulosObtidos.includes('Bruxo do Pentagrama 🔯')) user.titulosObtidos.push('Bruxo do Pentagrama 🔯');
+    salvarDb(db);
+    return sock.sendMessage(from, {
+      text: '🔯 *RITUAL DO PENTAGRAMA!* Você drenou *' + drenado.toLocaleString('pt-BR') + ' 🩸* de @' + alvo.split('@')[0] + '!',
+      mentions: [alvo]
+    }, { quoted: msg });
+  }
+
+  // 5. *bomba [1|2|3] [valor] — Desarmar Bomba (2.6x)
+  if (comando === 'bomba') {
+    const fio = parseInt(args[0], 10);
+    const aposta = parseInt(String(args[1] || '').replace(/\D/g, ''), 10);
+    if (![1, 2, 3].includes(fio) || !aposta || aposta < 20 || aposta > (user.sangue || 0)) {
+      return responder('💣 Use: *' + p + 'bomba [fio 1, 2 ou 3] [valor]*\nEx: *' + p + 'bomba 2 200*');
+    }
+    user.sangue -= aposta;
+    const fioBomba = crypto.randomInt(1, 4);
+    if (fio !== fioBomba) {
+      const premio = Math.floor(aposta * 2.6);
+      user.sangue += premio;
+      if (!user.titulosObtidos.includes('Desarmador Nato 💣')) user.titulosObtidos.push('Desarmador Nato 💣');
+      salvarDb(db);
+      return responder('✂️ *FIO CORTADO COM SUCESSO!* A bomba estava no fio *' + fioBomba + '*!\n🎉 Ganhou *+' + premio.toLocaleString('pt-BR') + ' 🩸*! (Saldo: *' + user.sangue.toLocaleString('pt-BR') + ' 🩸*)');
+    } else {
+      salvarDb(db);
+      return responder('💥 *CABUM!* Você cortou o fio da bomba (*' + fioBomba + '*) e perdeu *-' + aposta.toLocaleString('pt-BR') + ' 🩸*!');
+    }
+  }
+
+  // 6. *corrida [1-4] [valor] — Corrida de Morcegos (3.5x)
+  if (comando === 'corrida') {
+    const esc = parseInt(args[0], 10);
+    const aposta = parseInt(String(args[1] || '').replace(/\D/g, ''), 10);
+    if (![1, 2, 3, 4].includes(esc) || !aposta || aposta < 20 || aposta > (user.sangue || 0)) {
+      return responder('🦇 Use: *' + p + 'corrida [morcego 1 a 4] [valor]*\nEx: *' + p + 'corrida 3 250*');
+    }
+    user.sangue -= aposta;
+    const vencedor = crypto.randomInt(1, 5);
+    const nomesM = ['', '🦇 Drácula', '🦇 Nosferatu', '🦇 Alucard', '🦇 Morbius'];
+    if (esc === vencedor) {
+      const premio = Math.floor(aposta * 3.5);
+      user.sangue += premio;
+      if (!user.titulosObtidos.includes('Jóquei Noturno 🦇')) user.titulosObtidos.push('Jóquei Noturno 🦇');
+      salvarDb(db);
+      return responder('🏁 *CORRIDA DE MORCEGOS*\n🏆 Vencedor: *#' + vencedor + ' ' + nomesM[vencedor] + '*!\n🎉 Você acertou e ganhou *+' + premio.toLocaleString('pt-BR') + ' 🩸*!');
+    } else {
+      salvarDb(db);
+      return responder('🏁 *CORRIDA DE MORCEGOS*\n🏆 Vencedor: *#' + vencedor + ' ' + nomesM[vencedor] + '*!\n💀 Seu morcego perdeu (-*' + aposta.toLocaleString('pt-BR') + ' 🩸*).');
+    }
+  }
+
+  return false;
+}
+
+module.exports = { comandoMecanicasExtras };

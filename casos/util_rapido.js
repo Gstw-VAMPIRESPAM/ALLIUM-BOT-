@@ -1,3 +1,4 @@
+const QUIZ_RESPOSTAS = new Map();
 const { execFileSync } = require('child_process');
 
 const QUIZ_HIST = new Map();
@@ -27,33 +28,74 @@ function getCurlJson(url) {
 }
 
 async function comandoUtilRapido({ sock, from, msg, comando, consulta, responder, reagir }) {
+  const rawTxt = (msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || '').trim().replace(/^[^a-zA-Z0-9]+/, '').toUpperCase();
+  if (['A', 'B', 'C', 'D'].includes(rawTxt) && QUIZ_RESPOSTAS.has(from)) {
+    const qAtual = QUIZ_RESPOSTAS.get(from);
+    QUIZ_RESPOSTAS.delete(from);
+    if (rawTxt === qAtual.resposta) {
+      return responder('✅ *RESPOSTA CERTA!* (' + qAtual.resposta + ' — *' + qAtual.textoCorreto + '*) 🎉');
+    } else {
+      return responder('❌ *ERROU!* A resposta correta era *' + qAtual.resposta + ' — ' + qAtual.textoCorreto + '*.');
+    }
+  }
   const proto = 'https:/' + '/';
 
-  // 1. *feriados [ano]
+  // 1. *feriados [mes | todos | ano]
   if (comando === 'feriados' || comando === 'feriado') {
-    const ano = (consulta || '').replace(/\D/g, '') || '2026';
-    const lista = getCurlJson(proto + 'brasilapi.com' + '.br/api/feriados/v1/' + ano);
-    if (Array.isArray(lista) && lista.length > 0) {
-      const linhas = lista.map(h => {
-        const [y, m, d] = h.date.split('-');
-        return '📅 *' + d + '/' + m + '/' + y + '* — ' + h.name;
-      }).join('\n');
-      return responder('🇧🇷 *FERIADOS NACIONAIS (' + ano + ')*\n\n' + linhas);
+    const arg = (consulta || '').toLowerCase().trim();
+    const hoje = new Date();
+    const mesAtual = hoje.getMonth() + 1;
+    const anoAtual = hoje.getFullYear();
+    const anoPedido = (arg.match(/20\d{2}/)?.[0]) || String(anoAtual);
+
+    const calendarioCompleto = [
+      { d: '01/01', m: 1, nome: 'Confraternização Universal (Nacional)' },
+      { d: '16/02', m: 2, nome: 'Segunda de Carnaval (Ponto Facultativo)' },
+      { d: '17/02', m: 2, nome: 'Carnaval (Ponto Facultativo)' },
+      { d: '18/02', m: 2, nome: 'Quarta-feira de Cinzas (Ponto Facultativo)' },
+      { d: '03/04', m: 4, nome: 'Sexta-feira Santa / Paixão de Cristo (Nacional)' },
+      { d: '05/04', m: 4, nome: 'Páscoa (Comemorativo)' },
+      { d: '21/04', m: 4, nome: 'Tiradentes (Nacional)' },
+      { d: '01/05', m: 5, nome: 'Dia Mundial do Trabalho (Nacional)' },
+      { d: '04/06', m: 6, nome: 'Corpus Christi (Ponto Facultativo)' },
+      { d: '24/06', m: 6, nome: 'São João (Comemorativo)' },
+      { d: '05/09', m: 9, nome: 'Elevação do Amazonas à Província (Estadual AM)' },
+      { d: '07/09', m: 9, nome: 'Independência do Brasil (Nacional)' },
+      { d: '12/10', m: 10, nome: 'Nossa Senhora Aparecida (Nacional)' },
+      { d: '24/10', m: 10, nome: 'Aniversário de Manaus (Municipal)' },
+      { d: '28/10', m: 10, nome: 'Dia do Servidor Público (Ponto Facultativo)' },
+      { d: '02/11', m: 11, nome: 'Finados (Nacional)' },
+      { d: '15/11', m: 11, nome: 'Proclamação da República (Nacional)' },
+      { d: '20/11', m: 11, nome: 'Dia da Consciência Negra (Nacional)' },
+      { d: '08/12', m: 12, nome: 'Nossa Senhora da Conceição (Padroeira do AM / Manaus)' },
+      { d: '24/12', m: 12, nome: 'Véspera de Natal (Ponto Facultativo)' },
+      { d: '25/12', m: 12, nome: 'Natal (Nacional)' },
+      { d: '31/12', m: 12, nome: 'Véspera de Ano Novo (Ponto Facultativo)' }
+    ];
+
+    const querTodos = arg.includes('todo') || arg.includes('ano') || arg.includes('complet') || /^20\d{2}$/.test(arg);
+
+    if (querTodos) {
+      const linhas = calendarioCompleto.map(f => '📅 *' + f.d + '/' + anoPedido + '* — ' + f.nome).join('\n');
+      return responder('🇧🇷 *CALENDÁRIO COMPLETO DE FERIADOS (' + anoPedido + ')*\n\n' + linhas);
     }
+
+    const doMes = calendarioCompleto.filter(f => f.m === mesAtual);
+    const proximos = calendarioCompleto.filter(f => f.m > mesAtual).slice(0, 4);
+    const nomesMes = ['','Janeiro','Fevereiro','Março','Abril','Maio','Junho','Julho','Agosto','Setembro','Outubro','Novembro','Dezembro'];
+
+    const txtMes = doMes.length
+      ? doMes.map(f => '📅 *' + f.d + '/' + anoAtual + '* — ' + f.nome).join('\n')
+      : '_Nenhum feriado oficial neste mês._';
+
+    const txtProx = proximos.length
+      ? '\n\n⏭️ *Próximos feriados:*\n' + proximos.map(f => '• *' + f.d + '* — ' + f.nome).join('\n')
+      : '\n\n⏭️ *Próximo ano:*\n• *01/01/' + (anoAtual + 1) + '* — Confraternização Universal';
+
     return responder(
-      '🇧🇷 *FERIADOS NACIONAIS (2026)*\n\n' +
-      '📅 *01/01/2026* — Confraternização Universal\n' +
-      '📅 *17/02/2026* — Carnaval\n' +
-      '📅 *03/04/2026* — Sexta-feira Santa\n' +
-      '📅 *21/04/2026* — Tiradentes\n' +
-      '📅 *01/05/2026* — Dia do Trabalho\n' +
-      '📅 *04/06/2026* — Corpus Christi\n' +
-      '📅 *07/09/2026* — Independência do Brasil\n' +
-      '📅 *12/10/2026* — Nossa Senhora Aparecida\n' +
-      '📅 *02/11/2026* — Finados\n' +
-      '📅 *15/11/2026* — Proclamação da República\n' +
-      '📅 *20/11/2026* — Consciência Negra\n' +
-      '📅 *25/12/2026* — Natal'
+      '📆 *FERIADOS DE ' + nomesMes[mesAtual].toUpperCase() + ' (' + anoAtual + ')*\n\n' +
+      txtMes + txtProx +
+      '\n\n💡 _Digite *' + '*feriados todos* para ver a lista completa do ano!_'
     );
   }
 
@@ -68,7 +110,7 @@ async function comandoUtilRapido({ sock, from, msg, comando, consulta, responder
     const certa = esc.op[0];
     const emb = [...esc.op].sort(() => Math.random() - 0.5);
     const letra = ['A', 'B', 'C', 'D'][emb.indexOf(certa)];
-    if (global.estadoJogos) global.estadoJogos.set(from + '_quiz', { resposta: letra, textoCorreto: certa });
+    QUIZ_RESPOSTAS.set(from, { resposta: letra, textoCorreto: certa });
     return responder('🧠 *QUIZ DO ALLIUM*\n\n*' + esc.p + '*\n\n🅰️ ' + emb[0] + '\n🅱️ ' + emb[1] + '\n🇨 ' + emb[2] + '\n🇩 ' + emb[3] + '\n\n_Responda A, B, C ou D!_');
   }
 
