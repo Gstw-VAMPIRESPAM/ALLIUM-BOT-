@@ -91,26 +91,75 @@ async function comandosPesquisas(sock, msg, comando, texto, from, responder, rea
   }
 
   if (comando === 'letra' || comando === 'lyrics') {
-    if (!texto) return responder('🎶 Digite o nome da música! Ex: *' + p + 'letra Evanescence Bring Me To Life*');
-    await reagir('🧄');
+    if (!texto) return responder('🎵 Digite o nome da música e cantor! Ex: *' + config.prefixo + 'letra M4rkim Imperador*');
+    await reagir('🎶');
+    const { execFileSync } = require('child_process');
+    const proto = 'https:/' + '/';
+
+    // 1. Fonte 1: LRCLIB
     try {
-      const uLrc = PROTO + 'lrclib.net' + B + 'api' + B + 'search?q=' + encodeURIComponent(texto.trim());
-      const arr = JSON.parse(await curlGet(uLrc));
-      if (!Array.isArray(arr) || arr.length === 0) throw new Error('Nada');
+      const u1 = proto + 'lrclib' + '.net/api/search?q=' + encodeURIComponent(texto);
+      const out1 = execFileSync('curl', ['-4', '-s', '-L', '-k', '--max-time', '8', '-A', 'AlliumBot/1.0', u1], { encoding: 'utf8' });
+      const arr1 = JSON.parse(out1 || '[]');
+      const hit1 = Array.isArray(arr1) ? arr1.find(x => x.plainLyrics) : null;
+      if (hit1) {
+        return responder(
+          '🎶 *' + (hit1.trackName || texto).toUpperCase() + '*\n' +
+          '🎤 *Artista:* ' + (hit1.artistName || 'Desconhecido') + '\n' +
+          (hit1.albumName ? ('💿 *Álbum:* ' + hit1.albumName + '\n') : '') + '\n' +
+          hit1.plainLyrics.trim()
+        );
+      }
+    } catch {}
 
-      const musica = arr.find(m => m.plainLyrics && m.plainLyrics.trim().length > 20) || arr[0];
-      if (!musica || !musica.plainLyrics) throw new Error('Sem letra');
+    // 2. Fonte 2: Busca no Letras.mus.br (ótimo para Rap Geek / M4rkim / Nacional)
+    try {
+      const qDdg = 'site:letras.mus.br ' + texto;
+      const uDdg = proto + 'html.duckduckgo' + '.com/html/?q=' + encodeURIComponent(qDdg);
+      const htmlDdg = execFileSync('curl', ['-4', '-s', '-L', '-k', '--max-time', '10', '-A', 'Mozilla/5.0', uDdg], { encoding: 'utf8' });
+      const mUrl = htmlDdg.match(/letras\.mus\.br\/([a-z0-9-]+\/[a-z0-9-]+)\//i);
+      if (mUrl && mUrl[1]) {
+        const pageUrl = proto + 'www.letras.mus' + '.br/' + mUrl[1] + '/';
+        const pageHtml = execFileSync('curl', ['-4', '-s', '-L', '-k', '--max-time', '10', '-A', 'Mozilla/5.0', pageUrl], { encoding: 'utf8' });
+        const mLyric = pageHtml.match(/<div class="lyric-original[^"]*"[^>]*>([\s\S]*?)<\/div>/i);
+        if (mLyric && mLyric[1]) {
+          const limpa = mLyric[1]
+            .replace(/<br\s*\/?>/gi, '\n')
+            .replace(/<\/p>/gi, '\n\n')
+            .replace(/<[^>]+>/g, '')
+            .replace(/&quot;/g, '"')
+            .replace(/&#39;/g, "'")
+            .replace(/&amp;/g, '&')
+            .replace(/\n{3,}/g, '\n\n')
+            .trim();
+          if (limpa.length > 80) {
+            return responder('🎶 *LETRA ENCONTRADA — ' + texto.toUpperCase() + '*\n\n' + limpa);
+          }
+        }
+      }
+    } catch {}
 
-      const cabecalho = '🎶 *' + musica.trackName.toUpperCase() + '*\n' +
-        '🎤 *Artista:* ' + musica.artistName + '\n' +
-        (musica.albumName ? '💿 *Álbum:* ' + musica.albumName + '\n' : '') +
-        '────────────────────\n\n';
+    // 3. Fonte 3: Fallback via Gemini IA para lançamentos recentes / nerdcore
+    try {
+      const keys = (process.env.GEMINI_API_KEYS || process.env.GEMINI_API_KEY || '').split(',').map(k => k.trim()).filter(Boolean);
+      if (keys.length) {
+        const k = keys[Math.floor(Math.random() * keys.length)];
+        const uGem = proto + 'generativelanguage.googleapis' + '.com/v1beta/models/gemini-2.5-flash:generateContent?key=' + k;
+        const bodyGem = JSON.stringify({
+          contents: [{ role: 'user', parts: [{ text: 'Escreva a letra completa e fiel da música "' + texto + '" organizada em estrofes, sem comentários extras. Se você não tiver certeza da letra real, responda apenas NAO_SEI.' }] }]
+        });
+        const tmpG = './dados/ltr_' + Date.now() + '.json';
+        require('fs').writeFileSync(tmpG, bodyGem);
+        const outG = execFileSync('curl', ['-4', '-s', '-k', '--max-time', '18', '-H', 'Content-Type: application/json', '-X', 'POST', '--data-binary', '@' + tmpG, uGem], { encoding: 'utf8' });
+        try { require('fs').unlinkSync(tmpG); } catch {}
+        const txtG = JSON.parse(outG || '{}')?.candidates?.[0]?.content?.parts?.[0]?.text || '';
+        if (txtG && !txtG.includes('NAO_SEI') && txtG.length > 80) {
+          return responder('🎶 *' + texto.toUpperCase() + '*\n\n' + txtG.trim());
+        }
+      }
+    } catch {}
 
-      await responder(cabecalho + musica.plainLyrics.trim());
-    } catch {
-      await reagir('❌');
-      await responder('❌ Não encontrei a letra para *' + texto + '*.');
-    }
+    await responder('❌ Não encontrei a letra para *' + texto + '*.');
     return true;
   }
 

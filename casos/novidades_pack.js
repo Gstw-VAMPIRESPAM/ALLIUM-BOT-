@@ -1,4 +1,17 @@
 const fs = require('fs');
+function premiarSangueJogo(jid, min, max) {
+  try {
+    const dbP = './dados/usuarios.json';
+    if (!fs.existsSync(dbP)) return 0;
+    const db = JSON.parse(fs.readFileSync(dbP, 'utf8'));
+    if (!db[jid]) return 0;
+    const ganho = Math.floor(Math.random() * (max - min + 1)) + min;
+    db[jid].sangue = (db[jid].sangue || 0) + ganho;
+    fs.writeFileSync(dbP, JSON.stringify(db, null, 2));
+    return ganho;
+  } catch { return 0; }
+}
+
 const path = require('path');
 const { execFileSync } = require('child_process');
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');

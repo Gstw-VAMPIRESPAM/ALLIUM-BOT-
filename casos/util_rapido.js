@@ -33,7 +33,22 @@ async function comandoUtilRapido({ sock, from, msg, comando, consulta, responder
     const qAtual = QUIZ_RESPOSTAS.get(from);
     QUIZ_RESPOSTAS.delete(from);
     if (rawTxt === qAtual.resposta) {
-      return responder('✅ *RESPOSTA CERTA!* (' + qAtual.resposta + ' — *' + qAtual.textoCorreto + '*) 🎉');
+      let premioQ = Math.floor(Math.random() * 501) + 450;
+      let txtSaldoQ = '';
+      try {
+        const fsQ = require('fs');
+        const dbP = './dados/usuarios.json';
+        const remQ = msg?.key?.participant || msg?.key?.remoteJid || from;
+        if (fsQ.existsSync(dbP)) {
+          const dbQ = JSON.parse(fsQ.readFileSync(dbP, 'utf8'));
+          if (dbQ[remQ]) {
+            dbQ[remQ].sangue = (dbQ[remQ].sangue || 0) + premioQ;
+            fsQ.writeFileSync(dbP, JSON.stringify(dbQ, null, 2));
+            txtSaldoQ = '\n🩸 *Recompensa:* +' + premioQ + ' 🩸 (Saldo: *' + dbQ[remQ].sangue.toLocaleString('pt-BR') + ' 🩸*)';
+          }
+        }
+      } catch {}
+      return responder('✅ *RESPOSTA CERTA!* (' + qAtual.resposta + ' — *' + qAtual.textoCorreto + '*) 🎉' + txtSaldoQ);
     } else {
       return responder('❌ *ERROU!* A resposta correta era *' + qAtual.resposta + ' — ' + qAtual.textoCorreto + '*.');
     }

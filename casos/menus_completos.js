@@ -7,59 +7,62 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
   if (comando === 'menu' || comando === 'ajuda' || comando === 'comandos') {
     const textoMenu = (
       `🦇 *${nomeBot} — MENU PRINCIPAL*\n\n` +
-      `📂 *SUBMENUS POR CARGO:*\n` +
+      `📂 *SUBMENUS:*\n` +
       `• *${p}menu2* — Guia rápido e exemplos\n` +
-      `• *${p}menuvip* — Benefícios e comandos VIP 👑\n` +
-      `• *${p}menuadm* — Comandos de Admin do Grupo 🛡️\n` +
-      `• *${p}menusubdono* — Painel Subdono ⚔️\n` +
-      `• *${p}menudono* — Painel do Dono 🔱\n\n` +
-      `🎮 *GAMES & CONSULTAS:*\n` +
-      `• *${p}brawl #tag* — Perfil, troféus e Top 5 Brawlers\n` +
-      `• *${p}roblox [user]* — Perfil, skin e valor gasto\n` +
-      `• *${p}skin [nome]* — Trajes/cosméticos Fortnite (HD)\n` +
-      `• *${p}armafn [nome]* — Armas e itens Fortnite (HD)\n\n` +
-      `🧠 *IA & IDIOMAS:*\n` +
-      `• *${p}traduzir [idioma] [texto]* — Traduz texto/áudio\n` +
-      `• *${p}resumir* — Resume textos longos ou áudios\n` +
-      `• *${p}corrigir [texto]* — Corrige ortografia\n` +
-      `• *${p}transcrever* — Transcreve áudio em texto\n` +
-      `• *${p}explicar [tema]* — Explica qualquer assunto\n` +
-      `• *${p}pronuncia [idioma] [frase]* — Guia + 2 áudios\n` +
-      `• *${p}vocabulario [idioma] [tema]* — Lista + áudio\n` +
-      `• *${p}dialogo [idioma] [tema]* — Conversa + áudio\n` +
-      `• *${p}gramatica [idioma] [regra]* — Explicação fácil\n\n` +
-      `🎨 *FIGURINHAS & MÍDIA:*\n` +
-      `• *${p}s* — Cria figurinha (foto/vídeo até 15s)\n` +
-      `• *${p}analisarfig* — Mede FPS, nitidez e nota da fig\n` +
-      `• *${p}tiktok* / *${p}insta* / *${p}yt <link>* — Baixa vídeo\n` +
-      `• *${p}play* / *${p}play2 <música>* — Baixa áudio ou clipe\n\n` +
-      `🛠️ *UTILIDADES & JOGOS:*\n` +
-      `• *${p}clima [cidade]* | *${p}cep [num]* | *${p}qr [texto]*\n` +
-      `• *${p}cotacao* | *${p}feriados* | *${p}wiki [tema]*\n` +
-      `• *${p}senha* | *${p}calc [conta]* | *${p}ping*\n` +
-      `• *${p}quiz* | *${p}akinator* | *${p}duolingo* | *${p}duovoz*\n` +
-      `• *${p}impostor @amigos* | *${p}duelo @user* | *${p}roletagrupo*
-      • *${p}efeito [grave/esquilo/robo]* | *${p}figtexto [frase]*
-      • *${p}encurtar [link]* | *${p}dicionario [palavra]*
-      • *${p}slots* | *${p}rr* | *${p}saldo* | *${p}rank*`
+      `• *${p}menuvip* — Comandos exclusivos VIP (IA) 👑\n` +
+      `• *${p}menuadm* | *${p}menusubdono* | *${p}menudono*\n\n` +
+      `🩸 *ECONOMIA, LOJA & APOSTAS:*\n` +
+      `• *${p}saldo* | *${p}perfil* | *${p}rank* | *${p}diario* | *${p}cacar*\n` +
+      `• *${p}loja* (Rotativa 2h) | *${p}comprar* | *${p}equipar* | *${p}bolsa*\n` +
+      `• *${p}masmorra [val]* | *${p}bomba [1-3] [val]* | *${p}corrida [1-4] [val]*\n` +
+      `• *${p}rr [val/%/fração] [1-5 balas]* | *${p}rrtudo* | *${p}slots [val/%]*
+      • *${p}investir [val/%]* | *${p}resgatar* | *${p}leilao* | *${p}lance [val]*\n` +
+      `• *${p}roubar @u* | *${p}cruz @u* | *${p}crucifixo @u* | *${p}libertar @u*\n` +
+      `• *${p}tomo* | *${p}espelho @u* | *${p}ampulheta* | *${p}luacheia* | *${p}pentagrama @u*\n\n` +
+      `🎮 *JOGOS (TODOS DÃO SANGUE 🩸):*\n` +
+      `• *${p}termo* | *${p}bandeira* | *${p}quiz* | *${p}akinator* | *${p}impostor @amigos*\n` +
+      `• *${p}duolingo* | *${p}duovoz* | *${p}velha @u* | *${p}forca* | *${p}roletagrupo*\n\n` +
+      `🎧 *MÍDIA, VINIL & FIGURINHAS:*\n` +
+      `• *${p}play [música]* (Escolha MP3 com Capa ou MP4)\n` +
+      `• *${p}capa* (2 etapas: foto -> áudio) | *${p}vinil* (Bolinha girando)\n` +
+      `• *${p}s* (Sticker) | *${p}figtexto [frase]* | *${p}analisarfig*\n` +
+      `• *${p}catbox* (Link direto) | *${p}compactar* (Reduz vídeo HD)\n` +
+      `• *${p}tt* / *${p}ig* / *${p}yt <link>* — Download direto\n\n` +
+      `🔎 *CONSULTAS & UTILIDADES:*\n` +
+      `• *${p}brawl #tag* | *${p}roblox [user]* | *${p}skin [fn]* | *${p}armafn [fn]*\n` +
+      `• *${p}anime [nome]* | *${p}pokemon [nome]* | *${p}wiki [tema]*\n` +
+      `• *${p}previsao [local]* | *${p}amanha [local]* | *${p}clima [cidade]* | *${p}cep [num]* | *${p}qr [texto]* | *${p}encurtar [link]*\n` +
+      `• *${p}cotacao* | *${p}feriados* | *${p}faltam [DD/MM]* | *${p}lembrete [min] [msg]*\n` +
+      `• *${p}vota* / *${p}votar* | *${p}morse* | *${p}dicionario* | *${p}senha* | *${p}calc*`
     );
+
+    if (comando === 'menu' && sock && remetente) {
+      try {
+        const pp = await sock.profilePictureUrl(remetente.split(':')[0], 'image');
+        if (pp) {
+          await sock.sendMessage(from, { image: { url: pp }, caption: textoMenu }, { quoted: msg });
+          return true;
+        }
+      } catch {}
+    }
+    return responder(textoMenu);
   }
 
   if (comando === 'menu2') {
     return responder(
       `📖 *${nomeBot} — GUIA RÁPIDO (MENU 2)*\n\n` +
-      `1️⃣ *Consultar Brawl Stars:*\n` +
-      `   Digite *${p}brawl #8CP90PR89* (com ou sem #)\n\n` +
-      `2️⃣ *Buscar no Fortnite:*\n` +
-      `   • Skins/Trajes: *${p}skin Tixo*\n` +
-      `   • Armas/Itens: *${p}armafn Escopeta*\n\n` +
-      `3️⃣ *Aprender Idiomas:*\n` +
-      `   • No Grupo: *${p}pronuncia alemão Entschuldigung*\n` +
-      `   • No PV (VIP): *${p}professor alemão* e responda com áudio!\n\n` +
-      `4️⃣ *Analisar Figurinha:*\n` +
-      `   Responda a qualquer figurinha com *${p}analisarfig*\n\n` +
-      `5️⃣ *Áudios & Textos:*\n` +
-      `   Marque um áudio e envie *${p}transcrever* ou *${p}resumir*`
+      `🎵 *1. Música com Capa + Vinil:*\n` +
+      `   • Mande *${p}play Linkin Park Numb* e responda *1* (já vem MP3 com capa e nome!).\n` +
+      `   • Ou use *${p}capa* numa foto e depois *${p}capa* num áudio, e mande *${p}vinil*!\n\n` +
+      `☁️ *2. Catbox & Compressor:*\n` +
+      `   • Marque qualquer mídia/arquivo e mande *${p}catbox* para gerar link.\n` +
+      `   • Marque um vídeo pesado e mande *${p}compactar* para reduzir os MB.\n\n` +
+      `🗡️ *3. Relíquias & Jogos com Sangue:*\n` +
+      `   • Veja os itens rotativos em *${p}loja* e seus itens em *${p}bolsa*.\n` +
+      `   • Aposte com % ou fração: *${p}rr 70% 1*, *${p}slots 1/3*, *${p}investir metade*!
+   • Jogue *${p}termo*, *${p}bandeira*, *${p}quiz*, *${p}masmorra 500* ou *${p}bomba 2 200*!\n\n` +
+      `🎮 *4. Games:*\n` +
+      `   • *${p}brawl #8CP90PR89* | *${p}skin Tixo* | *${p}armafn Escopeta*`
     );
   }
 
@@ -124,7 +127,9 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `👑 *CARGOS & ECONOMIA:*\n` +
       `• *${p}addvip @user* / *${p}delvip @user*\n` +
       `• *${p}addsubdono @user* / *${p}delsubdono @user*\n` +
-      `• *${p}dar @user [valor]* — Adiciona moedas/sangue\n\n` +
+      `• *${p}conceder @user [quantia]* — Concede sangue (aceita k/m/b/t/sx)
+      • *${p}buffsorte [min] [%]* | *${p}buffjackpot [min] [%]* — Buff global
+      • *${p}leilao criar [Título] [Lance]* | *${p}fecharleilao*\n\n` +
       `⚙️ *SISTEMA:*\n` +
       `• *${p}bc [mensagem]* — Transmissão para grupos\n` +
       `• *${p}reiniciar* — Reinicia o processo do bot`

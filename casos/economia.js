@@ -45,29 +45,29 @@ function checarConquistas(user) {
       novas.push(nome);
     }
   };
-  if ((user.vezesZerado || 0) >= 5) dar('Mendigo Anêmico 🩹');
-  if ((user.jackpotsSeguidos || 0) >= 7) dar('Aposta Mortal (Hakari) 🎰');
-  if ((user.vitoriasSeguidas || 0) >= 7) dar('Mão Quente da Noite 🔥');
-  if ((user.derrotasSeguidas || 0) >= 10) dar('Amaldiçoado pelo Alho 💀');
-  if ((user.roubosFeitos || 0) >= 10) dar('Mão Leve das Sombras 🥷');
-  if ((user.roubosFeitos || 0) >= 50) dar('Rei do Submundo 🗝️');
-  if ((user.nivel || 1) >= 15) dar('Caçador Lendário 🦇');
-  if ((user.nivel || 1) >= 50) dar('Entidade Ancestral 👁️');
-  if ((user.doacoesFeitas || 0) >= 5) dar('Filantropo Noturno 🤝');
-  if ((user.doacoesFeitas || 0) >= 25) dar('Mecenas Carmesim 🍷');
-  if ((user.doacoesFeitas || 0) >= 100) dar('Santo do Sangue Eterno 🕊️');
-  if ((user.titulosObtidos || []).length >= 5) dar('Colecionador de Relíquias 🏺');
-  if ((user.titulosObtidos || []).length >= 12) dar('Arquivista Imortal 📜');
-  if ((user.titulosObtidos || []).length >= 15) dar('Colecionador Supremo 🏺');
-  if ((user.sangue || 0) >= 100000000) dar('Mão de Midas ✨');
-  if ((user.titulosObtidos || []).length >= 15) dar('Colecionador Supremo 🏺');
-  if ((user.sangue || 0) >= 100000000) dar('Mão de Midas ✨');
-  if ((user.duelosVencidos || 0) >= 5) dar('Carrasco da Cripta ⚔️');
-  if ((user.duelosVencidos || 0) >= 25) dar('Senhor da Arena 🩸');
-  if ((user.sangue || 0) >= 100000) dar('Milionário das Trevas 💰');
-  if ((user.selamentosFeitos || 0) >= 15) dar('Exorcista Implacável ✝️');
-  if ((user.libertacoesFeitas || 0) >= 5) dar('Salvador das Trevas 💧');
-  if ((user.rrSobrevividas || 0) >= 5) dar('Sobrevivente da Roleta 🔫');
+  if ((user.vezesZerado || 0) >= 5) if (!user.titulosObtidos.includes('Mendigo Anêmico 🩹')) user.titulosObtidos.push('Mendigo Anêmico 🩹');
+  if ((user.jackpotsSeguidos || 0) >= 7) if (!user.titulosObtidos.includes('Aposta Mortal (Hakari) 🎰')) user.titulosObtidos.push('Aposta Mortal (Hakari) 🎰');
+  if ((user.vitoriasSeguidas || 0) >= 7) if (!user.titulosObtidos.includes('Mão Quente da Noite 🔥')) user.titulosObtidos.push('Mão Quente da Noite 🔥');
+  if ((user.derrotasSeguidas || 0) >= 10) if (!user.titulosObtidos.includes('Amaldiçoado pelo Alho 💀')) user.titulosObtidos.push('Amaldiçoado pelo Alho 💀');
+  if ((user.roubosFeitos || 0) >= 10) if (!user.titulosObtidos.includes('Mão Leve das Sombras 🥷')) user.titulosObtidos.push('Mão Leve das Sombras 🥷');
+  if ((user.roubosFeitos || 0) >= 50) if (!user.titulosObtidos.includes('Rei do Submundo 🗝️')) user.titulosObtidos.push('Rei do Submundo 🗝️');
+  if ((user.nivel || 1) >= 15) if (!user.titulosObtidos.includes('Caçador Lendário 🦇')) user.titulosObtidos.push('Caçador Lendário 🦇');
+  if ((user.nivel || 1) >= 50) if (!user.titulosObtidos.includes('Entidade Ancestral 👁️')) user.titulosObtidos.push('Entidade Ancestral 👁️');
+  if ((user.doacoesFeitas || 0) >= 5) if (!user.titulosObtidos.includes('Filantropo Noturno 🤝')) user.titulosObtidos.push('Filantropo Noturno 🤝');
+  if ((user.doacoesFeitas || 0) >= 25) if (!user.titulosObtidos.includes('Mecenas Carmesim 🍷')) user.titulosObtidos.push('Mecenas Carmesim 🍷');
+  if ((user.doacoesFeitas || 0) >= 100) if (!user.titulosObtidos.includes('Santo do Sangue Eterno 🕊️')) user.titulosObtidos.push('Santo do Sangue Eterno 🕊️');
+  if ((user.titulosObtidos || []).length >= 5) if (!user.titulosObtidos.includes('Colecionador de Relíquias 🏺')) user.titulosObtidos.push('Colecionador de Relíquias 🏺');
+  if ((user.titulosObtidos || []).length >= 12) if (!user.titulosObtidos.includes('Arquivista Imortal 📜')) user.titulosObtidos.push('Arquivista Imortal 📜');
+  if ((user.titulosObtidos || []).length >= 15) if (!user.titulosObtidos.includes('Colecionador Supremo 🏺')) user.titulosObtidos.push('Colecionador Supremo 🏺');
+  if ((user.sangue || 0) >= 100000000) if (!user.titulosObtidos.includes('Mão de Midas ✨')) user.titulosObtidos.push('Mão de Midas ✨');
+  if ((user.titulosObtidos || []).length >= 15) if (!user.titulosObtidos.includes('Colecionador Supremo 🏺')) user.titulosObtidos.push('Colecionador Supremo 🏺');
+  if ((user.sangue || 0) >= 100000000) if (!user.titulosObtidos.includes('Mão de Midas ✨')) user.titulosObtidos.push('Mão de Midas ✨');
+  if ((user.duelosVencidos || 0) >= 5) if (!user.titulosObtidos.includes('Carrasco da Cripta ⚔️')) user.titulosObtidos.push('Carrasco da Cripta ⚔️');
+  if ((user.duelosVencidos || 0) >= 25) if (!user.titulosObtidos.includes('Senhor da Arena 🩸')) user.titulosObtidos.push('Senhor da Arena 🩸');
+  if ((user.sangue || 0) >= 100000) if (!user.titulosObtidos.includes('Milionário das Trevas 💰')) user.titulosObtidos.push('Milionário das Trevas 💰');
+  if ((user.selamentosFeitos || 0) >= 15) if (!user.titulosObtidos.includes('Exorcista Implacável ✝️')) user.titulosObtidos.push('Exorcista Implacável ✝️');
+  if ((user.libertacoesFeitas || 0) >= 5) if (!user.titulosObtidos.includes('Salvador das Trevas 💧')) user.titulosObtidos.push('Salvador das Trevas 💧');
+  if ((user.rrSobrevividas || 0) >= 5) if (!user.titulosObtidos.includes('Sobrevivente da Roleta 🔫')) user.titulosObtidos.push('Sobrevivente da Roleta 🔫');
 
   return novas.length > 0 ? '\n\n🏆 *TÍTULO SECRETO DESBLOQUEADO:* ' + novas.join(', ') + '!' : '';
 }
@@ -132,7 +132,7 @@ async function comandosEconomia(sock, msg, comando, args, texto, from, remetente
         user.sangue += lucro;
         user.derrotasSeguidas = 0;
         user.vitoriasApostas = (user.vitoriasApostas || 0) + 1;
-        if (user.vitoriasApostas >= 50) dar('Magnata das Apostas 🎲');
+        if (user.vitoriasApostas >= 50) if (!user.titulosObtidos.includes('Magnata das Apostas 🎲')) user.titulosObtidos.push('Magnata das Apostas 🎲');
         user.vitoriasSeguidas = (user.vitoriasSeguidas || 0) + 1;
         user.jackpotsSeguidos = (user.jackpotsSeguidos || 0) + 1;
         user.derrotasSeguidas = 0;
@@ -150,7 +150,7 @@ async function comandosEconomia(sock, msg, comando, args, texto, from, remetente
       } else {
         user.sangue -= valor;
         user.derrotasSeguidas = (user.derrotasSeguidas || 0) + 1;
-        if (user.derrotasSeguidas >= 20) dar('Bobo da Corte 🤡');
+        if (user.derrotasSeguidas >= 20) if (!user.titulosObtidos.includes('Bobo da Corte 🤡')) user.titulosObtidos.push('Bobo da Corte 🤡');
         user.vitoriasSeguidas = 0;
         user.jackpotsSeguidos = 0;
         user.derrotasSeguidas = (user.derrotasSeguidas || 0) + 1;
@@ -190,7 +190,7 @@ async function comandosEconomia(sock, msg, comando, args, texto, from, remetente
         const roubado = Math.min(vitima.sangue, crypto.randomInt(25, 90));
         vitima.sangue -= roubado;
         user.sangue += roubado;
-        if (roubado >= 50000) dar('Ladrão Fantasma 🎭');
+        if (roubado >= 50000) if (!user.titulosObtidos.includes('Ladrão Fantasma 🎭')) user.titulosObtidos.push('Ladrão Fantasma 🎭');
         user.roubosFeitos = (user.roubosFeitos || 0) + 1;
         const msgConq = checarConquistas(user);
         salvarDb(db);

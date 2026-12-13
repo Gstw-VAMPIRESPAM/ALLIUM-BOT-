@@ -69,6 +69,7 @@ function checarVitoriaVelha(t) {
 }
 
 async function comandosJogosGrupo(sock, msg, comando, args, texto, from, remetente, responder, reagir) {
+  const consulta = typeof texto !== "undefined" ? texto : (Array.isArray(args) ? args.join(" ") : "");
   const p = config.prefixo;
 
   if (comando === 'velha') {

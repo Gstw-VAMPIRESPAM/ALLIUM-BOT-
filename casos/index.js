@@ -1,3 +1,11 @@
+const { comandoCassinoPro } = require('./cassino_pro');
+const { comandoInvestLeilao } = require('./invest_leilao');
+const { comandoLivrosBusca } = require('./livros_busca');
+const { comandoLetraFix } = require('./letra_fix');
+const { comandoPrevisaoHoje } = require('./previsao_hoje');
+const { comandoLetraPro } = require('./letra_pro');
+const { aplicarReliquiasAntes, aplicarReliquiasDepois } = require('./efeitos_reliquias');
+const { comandoCatboxCompactar } = require('./catbox_compactar');
 const { comandoMecanicasExtras } = require('./mecanicas_extras');
 const { comandoNovidadesPack } = require('./novidades_pack');
 const { comandoPublicosNovos } = require('./publicos_novos');
@@ -55,7 +63,7 @@ const cmdsBrincadeiras = [
 ];
 
 // Comandos exclusivos para Dono, Subdonos e VIPs
-const cmdsVip = ['ia', 'grok', 'gemini', 'perguntar', 'ver', 'analisar', 'lerimg', 'ocr', 'resumir', 'corrigir', 'sinopse', 'historia', 'codigo', 'conselho', 'vinil', 'bass', 'nightcore', 'slowed', 'esquilo', 'robo', 'reverso'];
+const cmdsVip = ['ia', 'grok', 'gemini', 'perguntar', 'ver', 'analisar', 'lerimg', 'ocr', 'resumir', 'corrigir', 'sinopse', 'historia', 'codigo', 'conselho', 'vinil', 'capa', 'capaaudio', 'bass', 'nightcore', 'slowed', 'esquilo', 'robo', 'reverso'];
 
 async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, responder, reagir) {
   
@@ -78,7 +86,17 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
     } catch {}
   }
 
+  if (await comandoLetraPro({ msg, comando, texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
+  if (await comandoNovidadesPack({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder, reagir })) return true;
+  if (await comandoPrevisaoHoje({ msg, comando, texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
+  if (await comandoLetraFix({ msg, comando, texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
+  if (await comandoLivrosBusca({ sock, from, msg, comando, texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
+  // PLAY_PRIORIDADE
+  if (await comandosPlay(sock, msg, comando, typeof texto !== "undefined" ? texto : "", from, msg.key.participant || msg.key.remoteJid || from, responder, reagir)) return true;
   if (await comandoMenusCompletos({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder })) return true;
+  if (await comandoCassinoPro({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoInvestLeilao({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoCatboxCompactar({ sock, from, msg, comando, responder, reagir })) return true;
   if (await comandoMecanicasExtras({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) return true;
   if (await comandoNovidadesPack({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder, reagir })) return true;
   if (await comandoPublicosNovos({ sock, from, msg, comando, responder, reagir })) return true;
@@ -195,7 +213,12 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   if (await comandosDownloads(sock, msg, comando, args, texto, from, remetente, responder, reagir)) return;
   if (await comandosPlay(sock, msg, comando, texto, from, remetente, responder, reagir)) return;
   if (await comandosJogosSangue(sock, msg, comando, args, from, remetente, nomeUsuario, responder, reagir)) return;
-  if (await comandosEconomia(sock, msg, comando, args, texto, from, remetente, nomeUsuario, responder, reagir)) return;
+  const _remRel = msg.key.participant || msg.key.remoteJid || "";
+  let _saldoAntesRel = 0;
+  try { _saldoAntesRel = JSON.parse(require("fs").readFileSync("./dados/usuarios.json","utf8"))[_remRel]?.sangue || 0; } catch {}
+  if (await aplicarReliquiasAntes({ sock, from, remetente: _remRel, msg, comando, responder })) return true;
+  const _resEco = await comandosEconomia(sock, msg, comando, args, texto, from, remetente, nomeUsuario, responder, reagir);
+  if (_resEco) { aplicarReliquiasDepois(_remRel, _saldoAntesRel); return; }
   if (await comandosMercado(sock, msg, comando, args, texto, from, remetente, nomeUsuario, responder, reagir)) return;
   if (await comandoDoar(sock, msg, comando, args, from, remetente, responder, reagir)) return;
   if (await comandosEconomia(sock, msg, comando, args, texto, from, remetente, nomeUsuario, responder, reagir)) return;
