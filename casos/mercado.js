@@ -12,7 +12,7 @@ function lerDb() {
 function salvarDb(db) { fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2)); }
 
 async function comandosMercado(sock, msg, comando, args, texto, from, remetente, nomeUsuario, responder, reagir) {
-  if (!['mercado', 'loja', 'comprar', 'equipar', 'titulos', 'bolsa', 'mochila'].includes(comando)) return false;
+  if (!['mercado', 'loja', 'comprar', 'equipar', 'titulos', 'mochila', 'inventario'].includes(comando)) return false;
 
   const db = lerDb();
   const cfg = lerConfig();
@@ -27,7 +27,7 @@ async function comandosMercado(sock, msg, comando, args, texto, from, remetente,
   const p = config.prefixo;
   const rot = getRotacaoAtual(user.offsetLoja || 0);
 
-  if (comando === 'bolsa' || comando === 'mochila') {
+  if (comando === 'mochila' || comando === 'inventario') {
     await reagir('🎒');
     return responder(
       '🎒 *SUA BOLSA DE RELÍQUIAS*\n\n' +
@@ -78,7 +78,7 @@ async function comandosMercado(sock, msg, comando, args, texto, from, remetente,
       '*5.* *Água Benta 💧* (*' + p + 'libertar @u*) — 600 🩸 (Tem: ' + (user.aguasBentas || 0) + ')\n\n' +
       '⏳ *RELÍQUIAS ROTATIVAS* _(Troca em ' + rot.minsRest + ' min)_\n' + txtRot + '\n' +
       '👑 *TÍTULOS*\n' + txtTitulos + '\n' +
-      '👉 *' + p + 'comprar [nº] [qtd]* | *' + p + 'equipar [nº ou nome]* | *' + p + 'bolsa*'
+      '👉 *' + p + 'comprar [nº] [qtd]* | *' + p + 'equipar [nº ou nome]* | *' + p + 'mochila*'
     );
   }
 

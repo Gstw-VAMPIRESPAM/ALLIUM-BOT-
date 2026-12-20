@@ -1,3 +1,28 @@
+const QUIZ_ATIVOS = new Map();
+let _idxQKey = 0;
+function gerarPerguntaQuizIA() {
+  const keys = (process.env.GEMINI_API_KEYS || process.env.GEMINI_API_KEY || process.env.API_KEY || '')
+    .split(',').map(k => k.trim()).filter(Boolean);
+  if (!keys.length) return null;
+  const temas = ['Astronomia', 'Animes e Mangás', 'Videogames', 'História Mundial', 'Geografia', 'Biologia', 'Química e Física', 'Mitologia', 'Cinema e Séries', 'Tecnologia', 'Curiosidades do Mundo', 'Esportes', 'Literatura', 'Música'];
+  const tema = temas[Math.floor(Math.random() * temas.length)];
+  const prompt = 'Crie 1 pergunta dificil e interessante de quiz sobre ' + tema + ' em portugues. Responda APENAS um JSON puro neste formato exato sem markdown: {"p":"pergunta?","o":["op0","op1","op2","op3"],"r":0}';
+  const proto = 'https:' + '//';
+  const body = JSON.stringify({ contents: [{ role: 'user', parts: [{ text: prompt }] }] });
+  const key = keys[_idxQKey % keys.length];
+  _idxQKey++;
+  try {
+    const url = proto + 'generativelanguage.googleapis.' + 'com/v1beta/models/gemini-2.5-flash:generateContent?key=' + key;
+    const out = execFileSync('curl', ['-4', '-s', '-k', '--max-time', '5', '-H', 'Content-Type: application/json', '-X', 'POST', '-d', body, url], { encoding: 'utf8' });
+    const j = JSON.parse(out || '{}');
+    const raw = (j?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/```json|```/g, '').trim();
+    const obj = JSON.parse(raw);
+    if (obj?.p && Array.isArray(obj.o) && obj.o.length === 4 && typeof obj.r === 'number') return obj;
+  } catch {}
+  return null;
+}
+
+const { MEGA_BANCO_QUIZ } = require('./quiz_mega');
 const QUIZ_RESPOSTAS = new Map();
 const { execFileSync } = require('child_process');
 
@@ -115,71 +140,71 @@ async function comandoUtilRapido({ sock, from, msg, comando, consulta, responder
   }
 
   // 2. *quiz
-  if (comando === 'quiz' || comando === 'trivia') {
-    if (!QUIZ_HIST.has(from)) QUIZ_HIST.set(from, new Set());
-    const usadas = QUIZ_HIST.get(from);
-    let disp = BANCO_Q.filter((_, i) => !usadas.has(i));
-    if (disp.length === 0) { usadas.clear(); disp = [...BANCO_Q]; }
-    const esc = disp[Math.floor(Math.random() * disp.length)];
-    usadas.add(BANCO_Q.indexOf(esc));
-    const certa = esc.op[0];
-    const emb = [...esc.op].sort(() => Math.random() - 0.5);
-    const letra = ['A', 'B', 'C', 'D'][emb.indexOf(certa)];
-    QUIZ_RESPOSTAS.set(from, { resposta: letra, textoCorreto: certa });
-    return responder('🧠 *QUIZ DO ALLIUM*\n\n*' + esc.p + '*\n\n🅰️ ' + emb[0] + '\n🅱️ ' + emb[1] + '\n🇨 ' + emb[2] + '\n🇩 ' + emb[3] + '\n\n_Responda A, B, C ou D!_');
-  }
+  if (comando === 'quiz' || ['a', 'b', 'c', 'd'].includes(comando)) {
+    const qAtual = QUIZ_ATIVOS.get(from);
 
-  // 3. *cotacao
-  if (comando === 'cotacao' || comando === 'dolar' || comando === 'moedas') {
-    await reagir('💱');
-    const fx = getCurlJson(proto + 'open.er-api' + '.com/v6/latest/USD');
-    const btc = getCurlJson(proto + 'api.coingecko' + '.com/api/v3/simple/price?ids=bitcoin&vs_currencies=brl');
-    const brl = fx?.rates?.BRL;
-    if (brl) {
-      const eur = fx?.rates?.EUR ? (brl / fx.rates.EUR).toFixed(2).replace('.', ',') : 'N/A';
-      const gbp = fx?.rates?.GBP ? (brl / fx.rates.GBP).toFixed(2).replace('.', ',') : 'N/A';
-      const btcStr = btc?.bitcoin?.brl ? 'R$ ' + btc.bitcoin.brl.toLocaleString('pt-BR') : 'Indisponível';
-      return responder('💱 *COTAÇÃO ATUAL (BRL)*\n\n🇺🇸 *Dólar:* R$ ' + brl.toFixed(2).replace('.', ',') + '\n🇪🇺 *Euro:* R$ ' + eur + '\n🇬🇧 *Libra:* R$ ' + gbp + '\n₿ *Bitcoin:* ' + btcStr);
+    if (['a', 'b', 'c', 'd'].includes(comando)) {
+      if (!qAtual) return false;
+      if (Date.now() > qAtual.expira) {
+        QUIZ_ATIVOS.delete(from);
+        return responder('⏰ *TEMPO ESGOTADO!* Os 10 segundos acabaram — resposta anulada!');
+      }
+      const letras = ['a', 'b', 'c', 'd'];
+      const esc = letras.indexOf(comando);
+      if (esc !== qAtual.correta) {
+        return responder('❌ Errado! Ainda restam *' + Math.max(1, Math.ceil((qAtual.expira - Date.now()) / 1000)) + 's*!');
+      }
+
+      clearTimeout(qAtual.timer);
+      QUIZ_ATIVOS.delete(from);
+      const premio = Math.floor(Math.random() * 501) + 500;
+      const remQ = msg?.key?.participant || msg?.key?.remoteJid || from;
+      let saldoTxt = '';
+      try {
+        const dbP = './dados/usuarios.json';
+        const dbQ = fs.existsSync(dbP) ? JSON.parse(fs.readFileSync(dbP, 'utf8')) : {};
+        if (!dbQ[remQ]) dbQ[remQ] = { nome: msg?.pushName || 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] };
+        dbQ[remQ].sangue = (dbQ[remQ].sangue || 0) + premio;
+        fs.writeFileSync(dbP, JSON.stringify(dbQ, null, 2));
+        saldoTxt = '\n🩸 *Recompensa:* *+' + premio.toLocaleString('pt-BR') + ' 🩸* (Saldo: *' + dbQ[remQ].sangue.toLocaleString('pt-BR') + ' 🩸*)';
+      } catch {}
+
+      return responder('✅ *RESPOSTA CERTA!* (' + qAtual.resposta + ' — *' + qAtual.textoCorreto + '*) 🎉' + saldoTxt);
     }
-    return responder('❌ Não consegui consultar a cotação agora.');
-  }
 
-  // 4. *clima [cidade] (Nova função!)
-  if (comando === 'clima' || comando === 'tempo') {
-    const cid = (consulta || 'Manaus').trim();
-    await reagir('🌦️');
-    const w = getCurlJson(proto + 'wttr' + '.in/' + encodeURIComponent(cid) + '?format=j1');
-    const cur = w?.current_condition?.[0];
-    if (cur) {
-      const desc = cur.lang_pt?.[0]?.value || cur.weatherDesc?.[0]?.value || '';
-      return responder(
-        '🌦️ *CLIMA EM ' + cid.toUpperCase() + '*\n\n' +
-        '🌡️ *Temperatura:* ' + cur.temp_C + '°C (Sensação: ' + cur.FeelsLikeC + '°C)\n' +
-        '☁️ *Condição:* ' + desc + '\n' +
-        '💧 *Umidade:* ' + cur.humidity + '%\n' +
-        '💨 *Vento:* ' + cur.windspeedKmph + ' km/h'
-      );
+    // Inicia nova pergunta do banco gigante sem repetir
+    if (qAtual && qAtual.timer) clearTimeout(qAtual.timer);
+    if (!global._filaQuiz) global._filaQuiz = {};
+    const bancoTotal = [...QUIZ_PERGUNTAS, ...MEGA_BANCO_QUIZ];
+    if (!global._filaQuiz[from] || global._filaQuiz[from].length === 0) {
+      global._filaQuiz[from] = bancoTotal.map((_, i) => i).sort(() => Math.random() - 0.5);
     }
-    return responder('❌ Não achei a previsão para *' + cid + '*.');
-  }
+    const iaQ = gerarPerguntaQuizIA();
+    const idxSort = global._filaQuiz[from].pop();
+    const item = iaQ || bancoTotal[idxSort];
+    const letras = ['A', 'B', 'C', 'D'];
 
-  // 5. *cep [numero] (Nova função!)
-  if (comando === 'cep') {
-    const cepNum = (consulta || '').replace(/\D/g, '');
-    if (cepNum.length !== 8) return responder('📮 Digite um CEP válido com 8 dígitos! Ex: *' + '*cep 69005010*');
-    const d = getCurlJson(proto + 'viacep.com' + '.br/ws/' + cepNum + '/json/');
-    if (d && !d.erro) {
-      return responder('📮 *CONSULTA DE CEP (' + d.cep + ')*\n\n🛣️ *Rua:* ' + (d.logradouro || 'N/A') + '\n🏘️ *Bairro:* ' + (d.bairro || 'N/A') + '\n🏙️ *Cidade:* ' + d.localidade + ' - ' + d.uf);
-    }
-    return responder('❌ CEP não encontrado.');
-  }
+    const timer = setTimeout(() => {
+      if (QUIZ_ATIVOS.has(from)) {
+        QUIZ_ATIVOS.delete(from);
+        sock.sendMessage(from, { text: '⏰ *TEMPO ESGOTADO (10s)!* Ninguém acertou a tempo. A resposta era: *' + letras[item.r] + ') ' + item.o[item.r] + '*' }).catch(() => {});
+      }
+    }, 10000);
 
-  // 6. *qr [texto/link] (Nova função!)
-  if (comando === 'qr' || comando === 'qrcode') {
-    if (!consulta) return responder('📱 Digite o texto ou link para gerar o QR Code! Ex: *' + '*qr https://google.com*');
-    const qrUrl = proto + 'api.qrserver' + '.com/v1/create-qr-code/?size=500x500&data=' + encodeURIComponent(consulta.trim());
-    await sock.sendMessage(from, { image: { url: qrUrl }, caption: '📱 *QR Code gerado!*' }, { quoted: msg });
-    return true;
+    QUIZ_ATIVOS.set(from, {
+      correta: item.r,
+      resposta: letras[item.r],
+      textoCorreto: item.o[item.r],
+      expira: Date.now() + 10000,
+      timer
+    });
+
+    return responder(
+      '🧠 *QUIZ RELÂMPAGO (⏱️ 10 SEGUNDOS!)*\n\n' +
+      '❓ *' + item.p + '*\n\n' +
+      item.o.map((op, i) => '*' + letras[i] + ')* ' + op).join('\n') + '\n\n' +
+      '⚡ _Responda *A*, *B*, *C* ou *D* antes que os 10s acabem!_'
+    );
   }
 
   return false;

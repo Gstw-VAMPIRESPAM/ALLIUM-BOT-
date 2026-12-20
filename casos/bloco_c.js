@@ -1,3 +1,4 @@
+const { respostaInterativaPro } = require('./interativo_pro');
 const { execFile, exec } = require('child_process');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -153,6 +154,7 @@ async function comandosBlocoC(sock, msg, comando, args, texto, from, remetente, 
 
 // 4. Modo Interativo Humanizado com suas 4 chaves Gemini
 async function respostaInterativaIA(sock, msg, from, body) {
+  return await respostaInterativaPro(sock, msg, from, body);
   const cfg = lerConfig();
   if (!cfg.interativo?.[from]) return false;
 

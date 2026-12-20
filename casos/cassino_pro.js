@@ -1,82 +1,185 @@
 const fs = require('fs');
 const crypto = require('crypto');
 const config = require('../config');
-const { fmtNum, parseValorAposta, ehDonoOuBot, BUFFS_GLOBAIS, getBonusAtivos } = require('./parser_apostas');
+const { fmtNum, parseValorAposta, BUFFS_GLOBAIS, getBonusAtivos } = require('./parser_apostas');
 const { comandoRoletaPro } = require('./roleta_pro');
 const caminhoDb = './dados/usuarios.json';
 
+function registrarResultadoJogo(user, { venceu, jackpot }) {
+  if (venceu) {
+    user.vitoriasSeguidas = (user.vitoriasSeguidas || 0) + 1;
+    user.derrotasSeguidas = 0;
+    user.jackpotsSeguidos = jackpot ? (user.jackpotsSeguidos || 0) + 1 : 0;
+  } else {
+    user.derrotasSeguidas = (user.derrotasSeguidas || 0) + 1;
+    user.vitoriasSeguidas = 0;
+    user.jackpotsSeguidos = 0;
+    if (!Array.isArray(user.titulosObtidos)) user.titulosObtidos = [];
+    if (user.derrotasSeguidas >= 20 && !user.titulosObtidos.includes('Bobo da Corte 🤡')) {
+      user.titulosObtidos.push('Bobo da Corte 🤡');
+    }
+  }
+}
+
 function lerDb() { return fs.existsSync(caminhoDb) ? JSON.parse(fs.readFileSync(caminhoDb)) : {}; }
 function salvarDb(db) { fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2)); }
+
+function somenteDonoOuBot(msg, remetente) {
+  if (msg?.key?.fromMe === true) return true;
+  const numRem = (remetente || '').split('@')[0].split(':')[0].replace(/\D/g, '');
+  const numDono = String(config.numeroDono || '').replace(/\D/g, '');
+  if (!numRem || !numDono) return false;
+  return numRem === numDono || numRem.endsWith(numDono) || numDono.endsWith(numRem);
+}
 
 async function comandoCassinoPro({ sock, from, remetente, msg, comando, args, responder }) {
   if (await comandoRoletaPro({ from, remetente, msg, comando, args, responder })) return true;
   const p = config.prefixo;
 
-  if (comando === 'conceder') {
-    if (!ehDonoOuBot(msg, remetente)) return responder('🔱 *Comando exclusivo do Dono do Bot!*');
+  if (comando === 'conceder' || comando === 'remover') {
+    if (!somenteDonoOuBot(msg, remetente)) {
+      return responder('🔱 *Acesso Negado!* Apenas o Dono ou o próprio Bot pode usar este comando.');
+    }
     const db = lerDb();
     const quotedUser = msg?.message?.extendedTextMessage?.contextInfo?.participant;
     const mentioned = msg?.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0];
     const alvo = mentioned || quotedUser || remetente;
     if (!db[alvo]) db[alvo] = { nome: 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] };
+
     const valStr = args.find(a => !a.startsWith('@'));
-    const quantia = parseValorAposta(valStr, 1e24);
-    if (!quantia || quantia <= 0) return responder('🔱 Use: *' + p + 'conceder @usuario [quantia]* (ex: *500k*, *10b*, *2sx*)');
+    const saldoAlvo = db[alvo].sangue || 0;
+    const quantia = comando === 'remover'
+      ? parseValorAposta(valStr, saldoAlvo)
+      : parseValorAposta(valStr, 1e24);
+
+    if (!quantia || quantia <= 0) {
+      return responder('🔱 Use: *' + p + comando + ' @usuario [quantia, %, fração ou tudo]*');
+    }
+
+    if (comando === 'conceder') {
+      db[alvo].sangue = saldoAlvo + quantia;
+      salvarDb(db);
+      return sock.sendMessage(from, {
+        text: '🔱 *SANGUE CONCEDIDO!*\n👤 *Para:* @' + alvo.split('@')[0] + '\n🩸 *Quantia:* *+' + fmtNum(quantia) + ' 🩸*\n🏦 *Saldo:* *' + fmtNum(db[alvo].sangue) + ' 🩸*',
+        mentions: [alvo]
+      }, { quoted: msg });
+    } else {
+      const removido = Math.min(saldoAlvo, quantia);
+      db[alvo].sangue = Math.max(0, saldoAlvo - removido);
+      salvarDb(db);
+      return sock.sendMessage(from, {
+        text: '🔱 *SANGUE REMOVIDO PELO DONO!*\n👤 *Alvo:* @' + alvo.split('@')[0] + '\n🩸 *Removido:* *-' + fmtNum(removido) + ' 🩸*\n🏦 *Saldo restante:* *' + fmtNum(db[alvo].sangue) + ' 🩸*',
+        mentions: [alvo]
+      }, { quoted: msg });
+    }
+  }
+
+  if (comando === 'buffsorte' || comando === 'buffjackpot') {
+    if (!somenteDonoOuBot(msg, remetente)) return responder('🔱 *Comando exclusivo do Dono!*');
+    const mins = Math.min(180, Math.max(1, parseInt(args[0], 10) || 15));
+    const bonus = Math.min(40, Math.max(5, parseInt(args[1], 10) || 15));
+    if (comando === 'buffsorte') {
+      BUFFS_GLOBAIS.sorteAte = Date.now() + mins * 60000;
+      BUFFS_GLOBAIS.sorteBonus = bonus;
+      return responder('🍀 *EVENTO GLOBAL DE SORTE!* *+' + bonus + '%* por *' + mins + ' min*!');
+    }
+    BUFFS_GLOBAIS.jackpotAte = Date.now() + mins * 60000;
+    BUFFS_GLOBAIS.jackpotBonus = bonus;
+    return responder('🎰 *EVENTO GLOBAL DE JACKPOT!* *+' + bonus + '%* por *' + mins + ' min*!');
+  }
+
+  if (comando === 'apostar') {
+    const db = lerDb();
+    if (!db[remetente]) return responder('❌ Crie seu perfil primeiro!');
+    const user = db[remetente];
+    const saldo = user.sangue || 0;
+    const aposta = parseValorAposta(args[0], saldo);
+    if (!aposta || aposta < 10 || aposta > saldo) {
+      return responder('🎲 Use: *' + p + 'apostar [valor, %, ½, ¾ ou tudo]* (Saldo: *' + fmtNum(saldo) + ' 🩸*)');
+    }
+    const buffs = getBonusAtivos();
+    const roll = Math.random() * 100;
+    const limJack = 3 + (buffs.jackpot * 0.25);
+    const limWin = 42 + (buffs.sorte * 0.4);
+
+    if (roll < limJack) {
+      const lucro = Math.floor(aposta * 4);
+      user.sangue += lucro;
+      registrarResultadoJogo(user, { venceu: true, jackpot: true });
+      salvarDb(db);
+      return responder('🔥 *JACKPOT (5x)!* Ganhou *+' + fmtNum(lucro) + ' 🩸*!\n🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*');
+    } else if (roll < limWin) {
+      const lucro = Math.floor(aposta * 0.85);
+      user.sangue += lucro;
+      registrarResultadoJogo(user, { venceu: true, jackpot: false });
+      salvarDb(db);
+      return responder('🎉 *VENCEU (+85%)!* Ganhou *+' + fmtNum(lucro) + ' 🩸*!\n🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*');
+    } else {
+      user.sangue -= aposta;
+      salvarDb(db);
+      return responder('💀 *PERDEU!* Perdeu *-' + fmtNum(aposta) + ' 🩸*.\n🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*');
+    }
+  }
+
+  if (comando === 'doar' || comando === 'transferir') {
+    const db = lerDb();
+    const user = db[remetente];
+    if (!user) return responder('❌ Crie seu perfil primeiro!');
+    const quotedUser = msg?.message?.extendedTextMessage?.contextInfo?.participant;
+    const mentioned = msg?.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0];
+    const alvo = mentioned || quotedUser;
+    if (!alvo || alvo === remetente || !db[alvo]) return responder('🤝 Marque um jogador registrado! Ex: *' + p + 'doar @u 50%* ou *' + p + 'doar @u 1/2*');
+    const valStr = args.find(a => !a.startsWith('@'));
+    const quantia = parseValorAposta(valStr, user.sangue || 0);
+    if (!quantia || quantia < 1 || quantia > (user.sangue || 0)) {
+      return responder('❌ Valor inválido! Seu saldo: *' + fmtNum(user.sangue || 0) + ' 🩸*');
+    }
+    user.sangue -= quantia;
     db[alvo].sangue = (db[alvo].sangue || 0) + quantia;
     salvarDb(db);
     return sock.sendMessage(from, {
-      text: '🔱 *SANGUE CONCEDIDO PELO DONO!*\n👤 *Para:* @' + alvo.split('@')[0] + '\n🩸 *Quantia:* *+' + fmtNum(quantia) + ' 🩸*\n🏦 *Saldo:* *' + fmtNum(db[alvo].sangue) + ' 🩸*',
+      text: '🤝 *TRANSFERÊNCIA REALIZADA!*\n👤 *Para:* @' + alvo.split('@')[0] + '\n🩸 *Valor:* *' + fmtNum(quantia) + ' 🩸*\n🏦 *Seu saldo:* *' + fmtNum(user.sangue) + ' 🩸*',
       mentions: [alvo]
     }, { quoted: msg });
   }
 
-  if (comando === 'buffsorte' || comando === 'buffjackpot') {
-    if (!ehDonoOuBot(msg, remetente)) return responder('🔱 *Comando exclusivo do Dono!*');
-    const mins = Math.min(180, Math.max(1, parseInt(args[0], 10) || 15));
-    const bonus = Math.min(80, Math.max(5, parseInt(args[1], 10) || 25));
-    if (comando === 'buffsorte') {
-      BUFFS_GLOBAIS.sorteAte = Date.now() + mins * 60000;
-      BUFFS_GLOBAIS.sorteBonus = bonus;
-      return responder('🍀 *EVENTO GLOBAL DE SORTE!* *+' + bonus + '% de sorte* para todos por *' + mins + ' min*! 🔥');
-    }
-    BUFFS_GLOBAIS.jackpotAte = Date.now() + mins * 60000;
-    BUFFS_GLOBAIS.jackpotBonus = bonus;
-    return responder('🎰 *EVENTO GLOBAL DE JACKPOT!* *+' + bonus + '% de chance de Jackpot* para todos por *' + mins + ' min*! 🔥');
-  }
-
   if (['slots', 'slot', 'cniquel'].includes(comando)) {
     const db = lerDb();
-    if (!db[remetente]) db[remetente] = { nome: msg.pushName || 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] };
+    if (!db[remetente]) return responder('❌ Crie seu perfil primeiro!');
     const user = db[remetente];
     const saldo = user.sangue || 0;
     const aposta = parseValorAposta(args[0], saldo);
-    if (!aposta || aposta < 10 || aposta > saldo) return responder('🎰 Use: *' + p + 'slots [valor, % ou fração]*');
+    if (!aposta || aposta < 10 || aposta > saldo) return responder('🎰 Use: *' + p + 'slots [valor, %, ½, ¾ ou tudo]*');
 
     const buffs = getBonusAtivos();
-    let cJack = 0.08 + (buffs.jackpot / 100);
-    let cTrio = 0.22 + (buffs.sorte / 100);
-    let cPar = 0.42 + (buffs.sorte / 100);
-    if ((user.candelabros || 0) > 0) { user.candelabros -= 1; cJack += 0.14; }
-    else if ((user.trevos || 0) > 0) { user.trevos -= 1; cTrio += 0.15; cPar += 0.15; }
+    let cSupremo = 0.004 + (buffs.jackpot / 800); // 0.4% base (25x)
+    let cJack = 0.015 + (buffs.jackpot / 400);    // 1.5% base (10x)
+    let cTrio = 0.05 + (buffs.sorte / 300);       // 5% base (3x / 4.5x)
+    let cPar = 0.11 + (buffs.sorte / 220);        // 11% base (1.3x)
+    if ((user.candelabros || 0) > 0) { user.candelabros -= 1; cSupremo += 0.01; cJack += 0.03; }
+    else if ((user.trevos || 0) > 0) { user.trevos -= 1; cTrio += 0.05; cPar += 0.07; }
 
     user.sangue -= aposta;
     const roll = Math.random();
     const simb = ['🍒', '🍋', '🍇', '🔔', '💎'];
-    let r1, r2, r3, mult = 0, titulo = '💀 *PERDEU!*';
+    let r1, r2, r3, mult = 0, titulo = '💀 *PERDEU!*', ehJackpot = false;
 
-    if (roll < cJack) { r1 = r2 = r3 = '7️⃣'; mult = 12; titulo = '🔥 *JACKPOT SUPREMO (12x)!!*'; }
-    else if (roll < cJack + cTrio) { const s = simb[crypto.randomInt(0, 5)]; r1 = r2 = r3 = s; mult = s === '💎' ? 6 : 4; titulo = '🎉 *TRIO PERFEITO (' + mult + 'x)!*'; }
-    else if (roll < cJack + cTrio + cPar) { const s = simb[crypto.randomInt(0, 5)]; r1 = s; r2 = s; r3 = '7️⃣'; mult = 2; titulo = '✨ *DUPLA (2x)!*'; }
+    if (roll < cSupremo) { r1 = r2 = r3 = '👑'; mult = 25; ehJackpot = true; titulo = '🌌 *JACKPOT SUPREMO (25x)!!*'; }
+    else if (roll < cSupremo + cJack) { r1 = r2 = r3 = '7️⃣'; mult = 10; ehJackpot = true; titulo = '🔥 *JACKPOT (10x)!!*'; }
+    else if (roll < cSupremo + cJack + cTrio) { const s = simb[crypto.randomInt(0, 5)]; r1 = r2 = r3 = s; mult = s === '💎' ? 4.5 : 3; titulo = '🎉 *TRIO (' + mult + 'x)!*'; }
+    else if (roll < cSupremo + cJack + cTrio + cPar) { const s = simb[crypto.randomInt(0, 5)]; r1 = s; r2 = s; r3 = '7️⃣'; mult = 1.3; titulo = '✨ *DUPLA (1.3x)!*'; }
     else { const emb = [...simb].sort(() => Math.random() - 0.5); r1 = emb[0]; r2 = emb[1]; r3 = emb[2]; }
 
     if (mult > 0) {
       const premio = Math.floor(aposta * mult);
       user.sangue += premio;
+      registrarResultadoJogo(user, { venceu: true, jackpot: ehJackpot });
       salvarDb(db);
-      return responder('🎰 *SLOTS*\n\n┃ ' + r1 + ' ┃ ' + r2 + ' ┃ ' + r3 + ' ┃\n\n' + titulo + '\n🩸 *Ganhou:* *+' + fmtNum(premio) + ' 🩸*\n🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*');
+      return responder('🎰 *SLOTS*\n\n┃ ' + r1 + ' ┃ ' + r2 + ' ┃ ' + r3 + ' ┃\n\n' + titulo + '\n🩸 *Retorno:* *+' + fmtNum(premio) + ' 🩸*\n🔥 *Vitórias:* ' + user.vitoriasSeguidas + 'x | 🎰 *Jackpots:* ' + user.jackpotsSeguidos + 'x\n🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*');
     }
+    registrarResultadoJogo(user, { venceu: false, jackpot: false });
     salvarDb(db);
-    return responder('🎰 *SLOTS*\n\n┃ ' + r1 + ' ┃ ' + r2 + ' ┃ ' + r3 + ' ┃\n\n' + titulo + ' (-*' + fmtNum(aposta) + ' 🩸*)\n🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*');
+    return responder('🎰 *SLOTS*\n\n┃ ' + r1 + ' ┃ ' + r2 + ' ┃ ' + r3 + ' ┃\n\n' + titulo + ' (-*' + fmtNum(aposta) + ' 🩸*)\n💀 *Derrotas seguidas:* ' + user.derrotasSeguidas + 'x\n🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*');
   }
 
   return false;

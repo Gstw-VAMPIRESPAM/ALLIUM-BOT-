@@ -1,3 +1,4 @@
+const { fmtNum, parseValorAposta } = require('./parser_apostas');
 const fs = require('fs');
 const crypto = require('crypto');
 const config = require('../config');
@@ -69,47 +70,43 @@ async function comandoMecanicasExtras({ sock, from, remetente, msg, comando, arg
     }, { quoted: msg });
   }
 
-  // 5. *bomba [1|2|3] [valor] — Desarmar Bomba (2.6x)
+  // 5. *bomba [1|2|3] [valor/%/½/¾/tudo] — 1 fio seguro de 3 (2.4x)
   if (comando === 'bomba') {
     const fio = parseInt(args[0], 10);
-    const aposta = parseInt(String(args[1] || '').replace(/\D/g, ''), 10);
+    const aposta = parseValorAposta(args[1], user.sangue || 0);
     if (![1, 2, 3].includes(fio) || !aposta || aposta < 20 || aposta > (user.sangue || 0)) {
-      return responder('💣 Use: *' + p + 'bomba [fio 1, 2 ou 3] [valor]*\nEx: *' + p + 'bomba 2 200*');
+      return responder('💣 Use: *' + p + 'bomba [fio 1, 2 ou 3] [valor, %, ½ ou tudo]*');
     }
     user.sangue -= aposta;
-    const fioBomba = crypto.randomInt(1, 4);
-    if (fio !== fioBomba) {
-      const premio = Math.floor(aposta * 2.6);
+    const fioSeguro = crypto.randomInt(1, 4);
+    if (fio === fioSeguro) {
+      const premio = Math.floor(aposta * 2.4);
       user.sangue += premio;
-      if (!user.titulosObtidos.includes('Desarmador Nato 💣')) user.titulosObtidos.push('Desarmador Nato 💣');
       salvarDb(db);
-      return responder('✂️ *FIO CORTADO COM SUCESSO!* A bomba estava no fio *' + fioBomba + '*!\n🎉 Ganhou *+' + premio.toLocaleString('pt-BR') + ' 🩸*! (Saldo: *' + user.sangue.toLocaleString('pt-BR') + ' 🩸*)');
-    } else {
-      salvarDb(db);
-      return responder('💥 *CABUM!* Você cortou o fio da bomba (*' + fioBomba + '*) e perdeu *-' + aposta.toLocaleString('pt-BR') + ' 🩸*!');
+      return responder('✂️ *DESARMADA!* O único fio seguro era o *' + fioSeguro + '*!\n🎉 Ganhou *+' + fmtNum(premio) + ' 🩸*! (Saldo: *' + fmtNum(user.sangue) + ' 🩸*)');
     }
+    salvarDb(db);
+    return responder('💥 *CABUM!* Apenas o fio *' + fioSeguro + '* era seguro! Perdeu *-' + fmtNum(aposta) + ' 🩸*.');
   }
 
-  // 6. *corrida [1-4] [valor] — Corrida de Morcegos (3.5x)
+  // 6. *corrida [1-5] [valor/%/½/¾/tudo] — 5 Morcegos (3.8x)
   if (comando === 'corrida') {
     const esc = parseInt(args[0], 10);
-    const aposta = parseInt(String(args[1] || '').replace(/\D/g, ''), 10);
-    if (![1, 2, 3, 4].includes(esc) || !aposta || aposta < 20 || aposta > (user.sangue || 0)) {
-      return responder('🦇 Use: *' + p + 'corrida [morcego 1 a 4] [valor]*\nEx: *' + p + 'corrida 3 250*');
+    const aposta = parseValorAposta(args[1], user.sangue || 0);
+    if (![1, 2, 3, 4, 5].includes(esc) || !aposta || aposta < 20 || aposta > (user.sangue || 0)) {
+      return responder('🦇 Use: *' + p + 'corrida [morcego 1 a 5] [valor, %, ½ ou tudo]*');
     }
     user.sangue -= aposta;
-    const vencedor = crypto.randomInt(1, 5);
-    const nomesM = ['', '🦇 Drácula', '🦇 Nosferatu', '🦇 Alucard', '🦇 Morbius'];
+    const vencedor = crypto.randomInt(1, 6);
+    const nomesM = ['', '🦇 Drácula', '🦇 Nosferatu', '🦇 Alucard', '🦇 Morbius', '🦇 Carmilla'];
     if (esc === vencedor) {
-      const premio = Math.floor(aposta * 3.5);
+      const premio = Math.floor(aposta * 3.8);
       user.sangue += premio;
-      if (!user.titulosObtidos.includes('Jóquei Noturno 🦇')) user.titulosObtidos.push('Jóquei Noturno 🦇');
       salvarDb(db);
-      return responder('🏁 *CORRIDA DE MORCEGOS*\n🏆 Vencedor: *#' + vencedor + ' ' + nomesM[vencedor] + '*!\n🎉 Você acertou e ganhou *+' + premio.toLocaleString('pt-BR') + ' 🩸*!');
-    } else {
-      salvarDb(db);
-      return responder('🏁 *CORRIDA DE MORCEGOS*\n🏆 Vencedor: *#' + vencedor + ' ' + nomesM[vencedor] + '*!\n💀 Seu morcego perdeu (-*' + aposta.toLocaleString('pt-BR') + ' 🩸*).');
+      return responder('🏁 *CORRIDA DE MORCEGOS*\n🏆 Vencedor: *#' + vencedor + ' ' + nomesM[vencedor] + '*!\n🎉 Ganhou *+' + fmtNum(premio) + ' 🩸*!');
     }
+    salvarDb(db);
+    return responder('🏁 *CORRIDA DE MORCEGOS*\n🏆 Vencedor: *#' + vencedor + ' ' + nomesM[vencedor] + '*!\n💀 Seu morcego perdeu (-*' + fmtNum(aposta) + ' 🩸*).');
   }
 
   return false;

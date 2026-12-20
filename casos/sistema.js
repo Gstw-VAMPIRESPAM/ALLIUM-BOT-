@@ -38,6 +38,7 @@ async function comandosSistema(sock, msg, comando, args, texto, from, remetente,
 }
 
 async function respostaInterativa(sock, msg, from, body) {
+  return;
   const cfg = lerConfig();
   if (!cfg.interativo[from]) return;
   const txt = body.toLowerCase();

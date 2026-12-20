@@ -97,7 +97,7 @@ async function comandosEconomia(sock, msg, comando, args, texto, from, remetente
         '🎖️ *Título:* ' + (user.titulo || 'Recém-Transformado') + '\n' +
         '⭐ *Nível:* ' + user.nivel + ' (' + user.xp + '/' + (user.nivel * 100) + ' XP)\n' +
         '🩸 *Gotas de Sangue:* ' + user.sangue + '\n' +
-        '🔥 *Vitórias Seguidas:* ' + (user.vitoriasSeguidas || 0) + ' | 🎰 *Jackpots Seguidos:* ' + (user.jackpotsSeguidos || 0) + avisoNivel);
+        '🔥 *Vitórias Seguidas:* ' + (user.vitoriasSeguidas || 0) + ' | 💀 *Derrotas Seguidas:* ' + (user.derrotasSeguidas || 0) + '\n🎰 *Jackpots Seguidos:* ' + (user.jackpotsSeguidos || 0) + avisoNivel);
       return true;
 
     case 'diario':

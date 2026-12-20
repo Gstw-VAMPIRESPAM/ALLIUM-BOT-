@@ -1,3 +1,12 @@
+const { comandoAlliumHelper } = require('./allium_helper');
+const { comandoPetForja } = require('./pet_forja');
+const { comandoMinasMissoes } = require('./minas_missoes');
+const { comandoClasAcoes } = require('./clas_acoes');
+const { comandoBlackjackPro } = require('./blackjack_pro');
+const { comandoNovasIdeias } = require('./novas_ideias');
+const { comandoDuelosPvp } = require('./duelos_pvp');
+const { comandoContasCorreio } = require('./dono_contas_correio');
+const { comandoExtrasIneditos } = require('./extras_ineditos');
 const { comandoCassinoPro } = require('./cassino_pro');
 const { comandoInvestLeilao } = require('./invest_leilao');
 const { comandoLivrosBusca } = require('./livros_busca');
@@ -93,7 +102,18 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   if (await comandoLivrosBusca({ sock, from, msg, comando, texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
   // PLAY_PRIORIDADE
   if (await comandosPlay(sock, msg, comando, typeof texto !== "undefined" ? texto : "", from, msg.key.participant || msg.key.remoteJid || from, responder, reagir)) return true;
+  const _remCC = msg.key.participant || msg.key.remoteJid || "";
+  if (await comandoContasCorreio({ sock, from, remetente: _remCC, msg, comando, args: typeof args !== "undefined" ? args : [], texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
+  if (await comandoExtrasIneditos({ sock, from, remetente: _remCC, msg, comando, responder, reagir })) return true;
+  if (await comandoNovasIdeias({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  const _remCA = msg.key.participant || msg.key.remoteJid || "";
+  if (await comandoClasAcoes({ sock, from, remetente: _remCA, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoBlackjackPro({ from, remetente: _remCA, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoMinasMissoes({ from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoPetForja({ from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoAlliumHelper({ msg, comando, responder, reagir })) return true;
   if (await comandoMenusCompletos({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder })) return true;
+  if (await comandoDuelosPvp({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   if (await comandoCassinoPro({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   if (await comandoInvestLeilao({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   if (await comandoCatboxCompactar({ sock, from, msg, comando, responder, reagir })) return true;

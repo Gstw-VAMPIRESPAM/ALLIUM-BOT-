@@ -32,6 +32,8 @@ async function comandoRoletaPro({ from, remetente, msg, comando, args, responder
         SESSOES_RR.delete(chaveRR);
         const lucro = Math.floor(ses.aposta * ses.lucroAtual);
         user.sangue = (user.sangue || 0) + ses.aposta + lucro;
+        user.vitoriasSeguidas = (user.vitoriasSeguidas || 0) + 1;
+        user.derrotasSeguidas = 0;
         salvarDb(db);
         return responder('💰 *SAQUE REALIZADO!*\n📈 *Lucro (+' + Math.round(ses.lucroAtual * 100) + '%):* *+' + fmtNum(lucro) + ' 🩸*\n🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*');
       }
@@ -46,6 +48,10 @@ async function comandoRoletaPro({ from, remetente, msg, comando, args, responder
           user.sangue = (user.sangue || 0) + dev;
           extra = '\n📜 *Pacto de Sangue* devolveu *+' + fmtNum(dev) + ' 🩸*!';
         }
+        salvarDb(db);
+        user.derrotasSeguidas = (user.derrotasSeguidas || 0) + 1;
+        user.vitoriasSeguidas = 0;
+        user.jackpotsSeguidos = 0;
         salvarDb(db);
         return responder('💥 *BANG!! A BALA DISPAROU!* Perdeu *-' + fmtNum(ses.aposta) + ' 🩸*.' + extra);
       }

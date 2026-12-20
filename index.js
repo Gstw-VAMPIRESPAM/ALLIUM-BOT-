@@ -1,3 +1,4 @@
+const { DESAFIOS_RAPIDOS } = require('./casos/extras_ineditos');
 require('dns').setServers(['8.8.8.8', '1.1.1.1']);
 require('dns').setDefaultResultOrder('ipv4first');
 try{process.loadEnvFile('.env')}catch{}

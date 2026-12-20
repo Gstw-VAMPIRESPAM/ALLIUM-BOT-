@@ -10,3 +10,14 @@ node_modules/
 
 .env.tmp
 sessao/
+
+.env
+.env.tmp
+sessao/
+dados/*.mp4
+dados/*.mp3
+dados/*.webp
+dados/*.pdf
+dados/*.jpg
+dados/*.png
+dados/*.rgba

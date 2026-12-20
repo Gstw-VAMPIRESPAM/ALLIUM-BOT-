@@ -3,6 +3,16 @@ const fs = require('fs');
 const config = require('../config');
 const { lerConfig } = require('./sistema');
 
+function limparLinkSocial(url) {
+  try {
+    const u = new URL(url);
+    if (/instagram\.com/i.test(u.hostname)) {
+      return u.origin + u.pathname; // Remove ?igsh=... que quebra o extractor
+    }
+  } catch {}
+  return url;
+}
+
 function baixarTikTokDireto(url, destinoBruto) {
   try {
     const proto = 'https:/' + '/';
@@ -11,7 +21,27 @@ function baixarTikTokDireto(url, destinoBruto) {
     const j = JSON.parse(out || '{}');
     const videoUrl = j?.data?.play || j?.data?.wmplay;
     if (videoUrl && videoUrl.startsWith('http')) {
-      execFileSync('curl', ['-4', '-s', '-L', '-k', '--max-time', '30', videoUrl, '-o', destinoBruto]);
+      execFileSync('curl', ['-4', '-s', '-L', '-k', '--max-time', '35', videoUrl, '-o', destinoBruto]);
+      return fs.existsSync(destinoBruto) && fs.statSync(destinoBruto).size > 10000;
+    }
+  } catch {}
+  return false;
+}
+
+function baixarViaCobalt(url, destinoBruto) {
+  try {
+    const proto = 'https:/' + '/';
+    const api = proto + 'api.cobalt' + '.tools/';
+    const body = JSON.stringify({ url, videoQuality: '720' });
+    const out = execFileSync('curl', [
+      '-4', '-s', '-L', '-k', '--max-time', '15',
+      '-H', 'Accept: application/json',
+      '-H', 'Content-Type: application/json',
+      '-X', 'POST', '-d', body, api
+    ], { encoding: 'utf8' });
+    const j = JSON.parse(out || '{}');
+    if (j?.url && j.url.startsWith('http')) {
+      execFileSync('curl', ['-4', '-s', '-L', '-k', '--max-time', '40', j.url, '-o', destinoBruto]);
       return fs.existsSync(destinoBruto) && fs.statSync(destinoBruto).size > 10000;
     }
   } catch {}
@@ -27,13 +57,11 @@ function baixarComYtDlp(url, destinoBruto) {
       '--no-warnings',
       '--no-check-certificates',
       '--geo-bypass',
-      '--concurrent-fragments', '4',
-      '--max-filesize', '80M',
       '--user-agent', 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36',
       '-o', destinoBruto,
       url
     ];
-    execFile('yt-dlp', args, { timeout: 120000 }, (err) => {
+    execFile('yt-dlp', args, { timeout: 90000 }, (err) => {
       if (err || !fs.existsSync(destinoBruto)) return reject(err || new Error('Falha no yt-dlp'));
       resolve(true);
     });
@@ -42,14 +70,11 @@ function baixarComYtDlp(url, destinoBruto) {
 
 function compactarMp4(entrada, saida) {
   try {
-    const st = fs.statSync(entrada);
-    if (st.size <= 24 * 1024 * 1024) return Promise.resolve(false);
+    if (fs.statSync(entrada).size <= 24 * 1024 * 1024) return Promise.resolve(false);
   } catch {}
   return new Promise((resolve) => {
-    const cmd = 'ffmpeg -y -i ' + entrada + ' -c:v libx264 -preset ultrafast -crf 26 -vf "scale=\'min(1080,iw)\':-2" -pix_fmt yuv420p -movflags +faststart -c:a aac -b:a 128k ' + saida;
-    exec(cmd, { timeout: 90000 }, (err) => {
-      resolve(!err && fs.existsSync(saida));
-    });
+    const cmd = 'ffmpeg -y -i ' + entrada + ' -c:v libx264 -preset ultrafast -crf 26 -pix_fmt yuv420p -c:a copy ' + saida;
+    exec(cmd, { timeout: 60000 }, (err) => resolve(!err && fs.existsSync(saida)));
   });
 }
 
@@ -60,13 +85,14 @@ async function comandosDownloads(sock, msg, comando, args, texto, from, remetent
   const p = config.prefixo;
   const rawMsg = msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || '';
   const linkMatch = rawMsg.match(/https?:\/\/\S+/i);
-  const link = linkMatch ? linkMatch[0].trim() : (args[0] || '').trim();
+  const linkBruto = linkMatch ? linkMatch[0].trim() : (args[0] || '').trim();
 
-  if (!link || !link.startsWith('http')) {
+  if (!linkBruto || !linkBruto.startsWith('http')) {
     await reagir('❌');
     return responder('📥 Envie o link do vídeo! Ex: *' + p + comando + ' <link>*');
   }
 
+  const link = limparLinkSocial(linkBruto);
   await reagir('📥');
   const cfg = lerConfig();
   const destino = cfg.pv?.[remetente] ? remetente : from;
@@ -77,18 +103,22 @@ async function comandosDownloads(sock, msg, comando, args, texto, from, remetent
   try {
     let baixou = false;
 
-    // 1. Se for TikTok, tenta primeiro API direta sem marca d'água (instantâneo!)
     if (/tiktok\.com/i.test(link)) {
       baixou = baixarTikTokDireto(link, brutoMp4);
     }
 
-    // 2. Fallback (ou Instagram / YouTube / Reels): yt-dlp com --force-ipv4
     if (!baixou) {
-      await baixarComYtDlp(link, brutoMp4);
-      baixou = fs.existsSync(brutoMp4) && fs.statSync(brutoMp4).size > 5000;
+      try {
+        await baixarComYtDlp(link, brutoMp4);
+        baixou = fs.existsSync(brutoMp4) && fs.statSync(brutoMp4).size > 5000;
+      } catch {}
     }
 
-    if (!baixou) throw new Error('Não foi possível baixar o vídeo');
+    if (!baixou) {
+      baixou = baixarViaCobalt(link, brutoMp4);
+    }
+
+    if (!baixou) throw new Error('Falha no download');
 
     const compactou = await compactarMp4(brutoMp4, finalMp4);
     const arquivoEnvio = compactou ? finalMp4 : brutoMp4;
@@ -100,9 +130,9 @@ async function comandosDownloads(sock, msg, comando, args, texto, from, remetent
 
     if (destino !== from) await responder('📩 Enviado no seu PV!');
     return true;
-  } catch (e) {
+  } catch {
     await reagir('❌');
-    return responder('❌ Não consegui baixar esse link (pode ser conta privada ou link expirado).');
+    return responder('❌ Não consegui baixar esse link (verifique se a conta não é privada).');
   } finally {
     [brutoMp4, finalMp4].forEach(f => { try { if (fs.existsSync(f)) fs.unlinkSync(f); } catch {} });
   }

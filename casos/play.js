@@ -14,12 +14,18 @@ function baixarViaPiped(videoUrl, outFile, apenasAudio) {
     const proto = 'https:' + '//';
     const inst = [
       proto + 'pipedapi.kavin.' + 'rocks/streams/' + vidId,
+      proto + 'inv.nadeko.' + 'net/api/v1/videos/' + vidId,
+      proto + 'invidious.nerdvpn.' + 'de/api/v1/videos/' + vidId,
       proto + 'pipedapi.adminforge.' + 'de/streams/' + vidId
     ];
     for (const api of inst) {
       try {
         const raw = execFileSync('curl', ['-4', '-s', '-L', '-k', '--max-time', '10', api], { encoding: 'utf8' });
         const j = JSON.parse(raw || '{}');
+        if (Array.isArray(j.adaptiveFormats) || Array.isArray(j.formatStreams)) {
+          const invSt = apenasAudio ? (j.adaptiveFormats || []).find(f => String(f.type).includes("audio")) : (j.formatStreams || [])[0];
+          if (invSt?.url) { execFileSync("curl", ["-4","-s","-L","-k","--max-time","45",invSt.url,"-o",outFile]); if (fs.existsSync(outFile) && fs.statSync(outFile).size > 15000) return true; }
+        }
         const stream = apenasAudio
           ? (j.audioStreams || []).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0]
           : (j.videoStreams || []).find(s => s.quality === '480p' && !s.videoOnly) || (j.videoStreams || []).find(s => !s.videoOnly);
@@ -40,7 +46,7 @@ function rodarYtDlp(args) {
       '--no-check-certificates',
       '--no-warnings',
       '--geo-bypass',
-      '--extractor-args', 'youtube:player_client=tv,web',
+      '--extractor-args', 'youtube:player_client=ios,web',
       ...args
     ], { timeout: 120000 }, (err) => {
       if (err) return reject(err);

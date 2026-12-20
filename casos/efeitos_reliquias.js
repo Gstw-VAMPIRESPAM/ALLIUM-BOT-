@@ -1,5 +1,34 @@
-const fs = require('fs');
-const caminhoDb = './dados/usuarios.json';
+const { TABELA_NIVEL_PET } = require('./familiares_dados');
+function aplicarPassivasFamiliar(user, saldoAntes, saldoDepois) {
+  const eq = Array.isArray(user.petsEquipados) ? user.petsEquipados : [];
+  if (!eq.length) return;
+
+  let bonusLucroPct = 0;
+  for (const pt of eq) {
+    const st = TABELA_NIVEL_PET[pt.nivel] || TABELA_NIVEL_PET[1];
+    bonusLucroPct += (st.lucro || 0);
+  }
+  if (eq.some(x => x.id === 'dragao')) bonusLucroPct += 15;
+  if (eq.some(x => x.id === 'ceifador')) bonusLucroPct += 25;
+
+  if (saldoDepois > saldoAntes && bonusLucroPct > 0) {
+    user.sangue = (user.sangue || 0) + Math.floor((saldoDepois - saldoAntes) * (bonusLucroPct / 100));
+  } else if (saldoDepois < saldoAntes) {
+    const perda = saldoAntes - saldoDepois;
+    if (eq.some(x => x.id === 'esqueleto') && Date.now() - (user.ultimoEsqueleto || 0) >= 1200000) {
+      user.ultimoEsqueleto = Date.now();
+      user.sangue = saldoAntes;
+      return;
+    }
+    if (eq.some(x => x.id === 'banshee')) {
+      user.sangue = (user.sangue || 0) + Math.floor(perda * 0.15);
+    }
+    if ((user.sangue || 0) <= 0 && eq.some(x => x.id === 'fenix') && Date.now() - (user.ultimaFenix || 0) >= 43200000) {
+      user.ultimaFenix = Date.now();
+      user.sangue = Math.max(1000, Math.floor(saldoAntes * 0.30));
+    }
+  }
+}
 
 function lerDb() { return fs.existsSync(caminhoDb) ? JSON.parse(fs.readFileSync(caminhoDb)) : {}; }
 function salvarDb(db) { fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2)); }
@@ -45,6 +74,7 @@ function aplicarReliquiasDepois(remetente, saldoAntes) {
     const db = lerDb();
     const user = db[remetente];
     if (!user) return;
+    aplicarPassivasFamiliar(user, saldoAntes, user.sangue || 0);
     const saldoDepois = user.sangue || 0;
     const perdeu = saldoAntes - saldoDepois;
 

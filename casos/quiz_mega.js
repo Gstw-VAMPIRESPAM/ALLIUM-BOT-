@@ -1,0 +1,47 @@
+const BANCO_QUIZ_EXTRA = [];
+
+const MAIS_TEMAS = [
+  { p: "Qual é o satélite natural de Marte com formato irregular?", o: ["Fobos", "Titã", "Europa", "Encélado"], r: 0 },
+  { p: "Em que ano ocorreu a queda do Muro de Berlim?", o: ["1987", "1989", "1991", "1993"], r: 1 },
+  { p: "Qual é o ponto mais profundo dos oceanos na Terra?", o: ["Fossa de Java", "Fossa das Marianas", "Fossa de Porto Rico", "Abismo de Molloy"], r: 1 },
+  { p: "Em The Witcher 3, qual é o nome da égua de Geralt de Rívia?", o: ["Epona", "Plotka (Carpeado)", "Agro", "Shadowmere"], r: 1 },
+  { p: "Qual cientista formulou as três leis do movimento planetário?", o: ["Galileu Galilei", "Johannes Kepler", "Tycho Brahe", "Edmond Halley"], r: 1 },
+  { p: "Qual é a capital da Nova Zelândia?", o: ["Auckland", "Christchurch", "Wellington", "Queenstown"], r: 2 },
+  { p: "Em Hunter x Hunter, qual é o tipo de Nen de Killua Zoldyck?", o: ["Reforço", "Emissão", "Transformação", "Manipulação"], r: 2 },
+  { p: "Qual elemento químico tem o número atômico 79?", o: ["Prata", "Platina", "Ouro", "Mercúrio"], r: 2 },
+  { p: "Quem escreveu 'A Divina Comédia'?", o: ["Dante Alighieri", "Maquiavel", "Petrarca", "Boccaccio"], r: 0 },
+  { p: "Qual é o maior osso do corpo humano?", o: ["Tíbia", "Úmero", "Fêmur", "Fíbula"], r: 2 },
+  { p: "Em Hollow Knight, qual é o nome do reino subterrâneo?", o: ["Hallownest", "Pharloom", "Lordran", "Yharnam"], r: 0 },
+  { p: "Qual país venceu a primeira Copa do Mundo de Futebol em 1930?", o: ["Brasil", "Argentina", "Uruguai", "Itália"], r: 2 },
+  { p: "Qual é a camada mais externa da atmosfera terrestre?", o: ["Estratosfera", "Mesosfera", "Termosfera", "Exosfera"], r: 3 },
+  { p: "Em Fullmetal Alchemist, qual é o pecado de King Bradley?", o: ["Orgulho", "Ira", "Ganância", "Inveja"], r: 1 },
+  { p: "Qual é a fórmula química do ácido sulfúrico?", o: ["HCl", "H2SO4", "HNO3", "H3PO4"], r: 1 },
+  { p: "Qual cidade antiga foi soterrada pela erupção do Monte Vesúvio?", o: ["Esparta", "Pompeia", "Cartago", "Tróia"], r: 1 },
+  { p: "Em Elden Ring, quem é a 'Lâmina de Miquella'?", o: ["Ranni", "Malenia", "Melina", "Marika"], r: 1 },
+  { p: "Quantos minutos a luz do Sol leva para chegar à Terra?", o: ["2 minutos", "8 minutos", "15 minutos", "24 minutos"], r: 1 },
+  { p: "Qual é o maior arquipélago do mundo em número de ilhas?", o: ["Filipinas", "Indonésia", "Suécia", "Japão"], r: 2 },
+  { p: "Em Dragon Ball, qual técnica Mestre Kame ensinou primeiro a Goku?", o: ["Genki Dama", "Kamehameha", "Kaioken", "Mafuba"], r: 1 },
+  { p: "Qual instrumento mede a pressão atmosférica?", o: ["Higrômetro", "Anemômetro", "Barômetro", "Termômetro"], r: 2 },
+  { p: "Quem dirigiu o filme 'Interestelar' (2014)?", o: ["Steven Spielberg", "Christopher Nolan", "Denis Villeneuve", "Ridley Scott"], r: 1 },
+  { p: "Qual é o rio mais longo da Europa?", o: ["Rio Danúbio", "Rio Reno", "Rio Volga", "Rio Tâmisa"], r: 2 },
+  { p: "Em Castlevania, qual é o nome do filho de Drácula?", o: ["Richter", "Alucard", "Trevor", "Simon"], r: 1 },
+  { p: "Qual partícula subatômica possui carga elétrica negativa?", o: ["Próton", "Nêutron", "Elétron", "Pósitron"], r: 2 },
+  { p: "Qual país africano nunca foi colonizado por potências europeias?", o: ["Quênia", "Etiópia", "Nigéria", "Gana"], r: 1 },
+  { p: "Em Yu-Gi-Oh!, qual é o ataque original do Dragão Branco de Olhos Azuis?", o: ["2500", "2800", "3000", "3500"], r: 2 },
+  { p: "Qual é o nome da galáxia mais próxima da Via Láctea?", o: ["Triângulo", "Andrômeda", "Sombrero", "Centaurus A"], r: 1 },
+  { p: "Quem compôs 'As Quatro Estações'?", o: ["Bach", "Mozart", "Antonio Vivaldi", "Beethoven"], r: 2 },
+  { p: "Em Red Dead Redemption 2, qual é o nome do protagonista?", o: ["John Marston", "Arthur Morgan", "Dutch van der Linde", "Sadie Adler"], r: 1 },
+  { p: "Qual é o estado brasileiro com maior extensão territorial?", o: ["Pará", "Mato Grosso", "Amazonas", "Minas Gerais"], r: 2 },
+  { p: "Qual vitamina é conhecida como ácido ascórbico?", o: ["Vitamina A", "Vitamina B1", "Vitamina C", "Vitamina E"], r: 2 },
+  { p: "Em Bleach, qual é o nome da Zanpakuto de Ichigo Kurosaki?", o: ["Senbonzakura", "Zangetsu", "Hyōrinmaru", "Kyōka Suigetsu"], r: 1 },
+  { p: "Quantos segundos existem em 24 horas?", o: ["36.000", "72.000", "86.400", "96.000"], r: 2 },
+  { p: "Qual deus grego é o senhor do submundo?", o: ["Ares", "Hades", "Apolo", "Hermes"], r: 1 },
+  { p: "Em Dark Souls, qual item restaura a vida nas fogueiras?", o: ["Estus Flask", "Humanidade", "Brasa", "Anel de Havel"], r: 0 },
+  { p: "Qual é o único continente sem desertos quentes?", o: ["Europa", "América do Sul", "Oceania", "Ásia"], r: 0 },
+  { p: "Quem descobriu a penicilina em 1928?", o: ["Louis Pasteur", "Alexander Fleming", "Robert Koch", "Marie Curie"], r: 1 },
+  { p: "Em Berserk, qual é o nome da espada gigante de Guts?", o: ["Buster Sword", "Dragonslayer", "Rebellion", "Soul Edge"], r: 1 },
+  { p: "Qual é a moeda oficial do Japão?", o: ["Yuan", "Won", "Iene", "Baht"], r: 2 }
+];
+
+const MEGA_BANCO_QUIZ = [...BANCO_QUIZ_EXTRA, ...MAIS_TEMAS];
+module.exports = { MEGA_BANCO_QUIZ };
