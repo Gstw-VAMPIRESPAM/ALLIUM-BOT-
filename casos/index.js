@@ -1,3 +1,5 @@
+const { comandoCombateAnime } = require('./combate_comandos');
+const { syncStatusCombate, lerDb, salvarDb } = require('./habilidades_anime');
 const { comandoAlliumHelper } = require('./allium_helper');
 const { comandoPetForja } = require('./pet_forja');
 const { comandoMinasMissoes } = require('./minas_missoes');
@@ -112,6 +114,22 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   if (await comandoMinasMissoes({ from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   if (await comandoPetForja({ from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   if (await comandoAlliumHelper({ msg, comando, responder, reagir })) return true;
+  const _remCmb = msg.key.participant || msg.key.remoteJid || "";
+  if (await comandoCombateAnime({ sock, from, remetente: _remCmb, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  try {
+    const _dbCmb = lerDb();
+    if (_dbCmb[_remCmb]) {
+      syncStatusCombate(_dbCmb[_remCmb]);
+      salvarDb(_dbCmb);
+      if (_dbCmb[_remCmb].nocauteAte > Date.now() && !['menu','ajuda','vida','hp','meustatus','senzu','curar','saldo','perfil'].includes(comando)) {
+        const _mNoc = Math.ceil((_dbCmb[_remCmb].nocauteAte - Date.now()) / 60000);
+        return responder('💀 *VOCÊ ESTÁ NOCAUTEADO (0 HP)!* Não pode fazer nada por *' + _mNoc + ' min* (ou use *senzu* para reviver agora).');
+      }
+      if (_dbCmb[_remCmb].atordoadoAte > Date.now() && !['menu','ajuda','vida','hp','meustatus','senzu'].includes(comando)) {
+        return responder('⛩️ *PARALISADO PELO SANTUÁRIO MALEVOLENTE!* Aguarde alguns instantes para agir.');
+      }
+    }
+  } catch {}
   if (await comandoMenusCompletos({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder })) return true;
   if (await comandoDuelosPvp({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   if (await comandoCassinoPro({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;

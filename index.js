@@ -109,7 +109,7 @@ async function iniciarAllium() {
       }
 
       const args = body.slice(config.prefixo.length).trim().split(/ +/);
-      const comando = (args.shift().toLowerCase()).normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+      const comando = ((args.shift().toLowerCase()).normalize('NFD').replace(/[\u0300-\u036f]/g, '')).normalize("NFD").replace(/[\u0300-\u036f]/g, "").toLowerCase();
       const texto = args.join(' ');
       const responder = async (conteudo) => sock.sendMessage(from, { text: conteudo }, { quoted: msg });
       const reagir = async (emoji) => sock.sendMessage(from, { react: { text: emoji, key: msg.key } });

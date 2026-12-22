@@ -1,261 +1,218 @@
-const yts = require('yt-search');
-const { execFile, execFileSync } = require('child_process');
 const fs = require('fs');
+const path = require('path');
+const { execFileSync, execFile } = require('child_process');
+function runAsync(cmd, args, timeout = 60000) {
+  return new Promise((resolve) => {
+    execFile(cmd, args, { timeout }, (err, stdout) => resolve({ ok: !err, out: String(stdout || '') }));
+  });
+}
 const config = require('../config');
-const { lerConfig } = require('./sistema');
 
 const PENDENTES_PLAY = new Map();
 
-function baixarViaPiped(videoUrl, outFile, apenasAudio) {
+function buscarVideoCurl4(query) {
+  const proto = 'https:' + '//';
+  // 1. Busca direta no YouTube via curl -4 (imune a erro IPv6 no Termux!)
   try {
-    const idMatch = videoUrl.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/);
-    if (!idMatch) return false;
-    const vidId = idMatch[1];
-    const proto = 'https:' + '//';
-    const inst = [
-      proto + 'pipedapi.kavin.' + 'rocks/streams/' + vidId,
-      proto + 'inv.nadeko.' + 'net/api/v1/videos/' + vidId,
-      proto + 'invidious.nerdvpn.' + 'de/api/v1/videos/' + vidId,
-      proto + 'pipedapi.adminforge.' + 'de/streams/' + vidId
-    ];
-    for (const api of inst) {
-      try {
-        const raw = execFileSync('curl', ['-4', '-s', '-L', '-k', '--max-time', '10', api], { encoding: 'utf8' });
-        const j = JSON.parse(raw || '{}');
-        if (Array.isArray(j.adaptiveFormats) || Array.isArray(j.formatStreams)) {
-          const invSt = apenasAudio ? (j.adaptiveFormats || []).find(f => String(f.type).includes("audio")) : (j.formatStreams || [])[0];
-          if (invSt?.url) { execFileSync("curl", ["-4","-s","-L","-k","--max-time","45",invSt.url,"-o",outFile]); if (fs.existsSync(outFile) && fs.statSync(outFile).size > 15000) return true; }
-        }
-        const stream = apenasAudio
-          ? (j.audioStreams || []).sort((a, b) => (b.bitrate || 0) - (a.bitrate || 0))[0]
-          : (j.videoStreams || []).find(s => s.quality === '480p' && !s.videoOnly) || (j.videoStreams || []).find(s => !s.videoOnly);
-        if (stream?.url) {
-          execFileSync('curl', ['-4', '-s', '-L', '-k', '--max-time', '45', stream.url, '-o', outFile]);
-          if (fs.existsSync(outFile) && fs.statSync(outFile).size > 15000) return true;
-        }
-      } catch {}
+    const u = proto + 'www.youtube.' + 'com/results?search_query=' + encodeURIComponent(query);
+    const html = execFileSync('curl', ['-4', '-s', '-L', '-k', '--max-time', '10', '-A', 'Mozilla/5.0 (Windows NT 10.0; Win64; x64) AppleWebKit/537.36 Chrome/124.0.0.0 Safari/537.36', u], { encoding: 'utf8', maxBuffer: 10 * 1024 * 1024 });
+    const m = html.match(/"videoId":"([a-zA-Z0-9_-]{11})"[\s\S]{0,600}?"title":\{"runs":\[\{"text":"([^"]+)"/);
+    if (m && m[1]) {
+      const id = m[1];
+      const titulo = m[2].replace(/\\u0026/g, '&').replace(/\\"/g, '"');
+      return {
+        id,
+        title: titulo,
+        url: proto + 'www.youtube.' + 'com/watch?v=' + id,
+        timestamp: '?',
+        author: { name: (html.match(/"ownerText":\{"runs":\[\{"text":"([^"]+)"/)?.[1] || (titulo.includes(' - ') ? titulo.split(' - ')[0].trim() : 'Allium Bot')) },
+        thumbnail: proto + 'i.ytimg.' + 'com/vi/' + id + '/hqdefault.jpg'
+      };
     }
   } catch {}
+
+  // 2. Fallback via yt-dlp ytsearch1
+  try {
+    const linha = execFileSync('yt-dlp', [
+      '--force-ipv4', '--no-warnings', '--no-check-certificates',
+      '--print', '%(id)s|||%(title)s|||%(duration_string)s|||%(uploader)s',
+      'ytsearch1:' + query
+    ], { encoding: 'utf8', timeout: 20000 }).trim().split('\n')[0];
+    const [id, title, dur, canal] = linha.split('|||');
+    if (id && id.length === 11) {
+      return {
+        id,
+        title: title || query,
+        url: proto + 'www.youtube.' + 'com/watch?v=' + id,
+        timestamp: dur || '?',
+        author: { name: canal || 'YouTube' },
+        thumbnail: proto + 'i.ytimg.' + 'com/vi/' + id + '/hqdefault.jpg'
+      };
+    }
+  } catch {}
+
+  return null;
+}
+
+async function baixarMidiaTedStyle(video, outFile, apenasAudio) {
+  const proto = 'https:' + '//';
+
+  // 1. Se existir cookies.txt na pasta do bot, yt-dlp baixa direto sem bloqueio!
+  if (fs.existsSync('./cookies.txt')) {
+  const cookieArgs = ['--cookies', './cookies.txt'];
+  try {
+    const argsYt = apenasAudio
+      ? ['--force-ipv4', '--no-check-certificates', '--no-warnings', ...cookieArgs, '-f', 'bestaudio/best', '-x', '--audio-format', 'mp3', '--audio-quality', '128K', '-o', outFile, video.url]
+      : ['--force-ipv4', '--no-check-certificates', '--no-warnings', ...cookieArgs, '-f', 'best[height<=480][ext=mp4]/best[ext=mp4]/best', '--merge-output-format', 'mp4', '-o', outFile, video.url];
+    await runAsync('yt-dlp', argsYt, 60000);
+    if (fs.existsSync(outFile) && fs.statSync(outFile).size > 15000) return true;
+  } catch {}
+  }
+
+  // 2. Motor Loader.to / OceanSaver (usado nos bots de Termux para contornar bloqueio de IP móvel)
+  try {
+    const fmt = apenasAudio ? 'mp3' : '720';
+    const initUrl = proto + 'p.oceansaver.' + 'in/ajax/download.php?format=' + fmt + '&url=' + encodeURIComponent(video.url);
+    const initRes = JSON.parse(execFileSync('curl', ['-4', '-s', '-L', '-k', '--max-time', '15', initUrl], { encoding: 'utf8' }) || '{}');
+    if (initRes?.id) {
+      const progUrl = proto + 'p.oceansaver.' + 'in/ajax/progress.php?id=' + initRes.id;
+      for (let t = 0; t < 12; t++) {
+        await new Promise(r => setTimeout(r, 1000));
+        const pr = JSON.parse(execFileSync('curl', ['-4', '-s', '-L', '-k', '--max-time', '10', progUrl], { encoding: 'utf8' }) || '{}');
+        if (pr?.download_url && String(pr.download_url).startsWith('http')) {
+          await runAsync('curl', ['-4', '-s', '-L', '-k', '--max-time', '60', pr.download_url, '-o', outFile], 65000);
+          if (fs.existsSync(outFile) && fs.statSync(outFile).size > 15000) return true;
+          break;
+        }
+      }
+    }
+  } catch {}
+
+  // 3. Fallback APIs secundárias (GiftedTech / DavidCyril)
+  const apisBackup = apenasAudio
+    ? [
+        proto + 'api.giftedtech.web.' + 'id/api/download/dlmp3?apikey=gifted&url=' + encodeURIComponent(video.url),
+        proto + 'apis.davidcyriltech.my.' + 'id/download/ytmp3?url=' + encodeURIComponent(video.url)
+      ]
+    : [
+        proto + 'api.giftedtech.web.' + 'id/api/download/dlmp4?apikey=gifted&url=' + encodeURIComponent(video.url),
+        proto + 'apis.davidcyriltech.my.' + 'id/download/ytmp4?url=' + encodeURIComponent(video.url)
+      ];
+
+  for (const api of apisBackup) {
+    try {
+      const j = JSON.parse(execFileSync('curl', ['-4', '-s', '-L', '-k', '--max-time', '18', api], { encoding: 'utf8' }) || '{}');
+      const link = j?.result?.download_url || j?.result?.url || j?.result?.downloadUrl || j?.url;
+      if (link && String(link).startsWith('http')) {
+        await runAsync('curl', ['-4', '-s', '-L', '-k', '--max-time', '60', link, '-o', outFile], 65000);
+        if (fs.existsSync(outFile) && fs.statSync(outFile).size > 15000) return true;
+      }
+    } catch {}
+  }
+
   return false;
 }
 
-function rodarYtDlp(args) {
-  return new Promise((resolve, reject) => {
-    execFile('yt-dlp', [
-      '--force-ipv4',
-      '--no-check-certificates',
-      '--no-warnings',
-      '--geo-bypass',
-      '--extractor-args', 'youtube:player_client=ios,web',
-      ...args
-    ], { timeout: 120000 }, (err) => {
-      if (err) return reject(err);
-      resolve(true);
-    });
-  });
-}
-
-function norm(s) {
-  return (s || '').toLowerCase().normalize('NFD').split('').filter(c => c.charCodeAt(0) < 128).join('');
-}
-
-function escolherMelhorVideo(videos, consulta) {
-  const palavras = norm(consulta).split(' ').filter(w => w.length > 2);
-  const validos = (videos || []).filter(v => v && v.seconds >= 30 && v.seconds <= 720);
-  const lista = validos.length ? validos : (videos || []);
-  let melhor = lista[0];
-  let maiorNota = -1;
-
-  for (const v of lista.slice(0, 8)) {
-    const tit = norm(v.title);
-    const canal = norm(v.author?.name);
-    let nota = 0;
-    for (const p of palavras) {
-      if (tit.includes(p)) nota += 3;
-      if (canal.includes(p)) nota += 1;
-    }
-    if (tit.includes('official audio') || tit.includes('audio oficial') || tit.includes('lyrics')) nota += 2;
-    if (tit.includes('react') || tit.includes('reagindo') || tit.includes('shorts')) nota -= 5;
-    if (nota > maiorNota) { maiorNota = nota; melhor = v; }
-  }
-  return melhor;
-}
-
-async function baixarEEnviarPlay(sock, msg, from, destino, video, modo, responder, reagir) {
-  const idTemp = Date.now();
-  const nomeSeguro = (video.title || 'musica').replace(/[\\/:*?"<>|]/g, '').slice(0, 65).trim();
-
-  if (modo === 'mp4') {
-    const saidaVideo = './dados/vid_' + idTemp + '.mp4';
-    try {
-      await rodarYtDlp([
-        '-f', 'best[height<=720][ext=mp4]/best[height<=720]/best',
-        '--merge-output-format', 'mp4',
-        '--max-filesize', '28M',
-        '-o', saidaVideo,
-        video.url
-      ]);
-      if (!fs.existsSync(saidaVideo)) throw new Error('Vídeo não gerado');
-      await sock.sendMessage(destino, { video: fs.readFileSync(saidaVideo), caption: '🎬 *' + video.title + '*' }, { quoted: msg });
-      if (destino !== from) await responder('📩 Vídeo enviado no seu *privado*!');
-    } finally {
-      try { if (fs.existsSync(saidaVideo)) fs.unlinkSync(saidaVideo); } catch {}
-    }
-    return true;
-  }
-
-  const rawAud = './dados/play_raw_' + idTemp + '.m4a';
-  const thumbJpg = './dados/play_th_' + idTemp + '.jpg';
-  const finalMp3 = './dados/play_' + idTemp + '.mp3';
+async function entregarPlay(sock, from, msg, video, apenasAudio, responder, reagir, comoDoc = false) {
+  await reagir('⏳');
+  const id = Date.now();
+  const ext = apenasAudio ? 'mp3' : 'mp4';
+  const rawOut = path.join('./dados', 'play_' + id + '.' + ext);
+  const finalOut = path.join('./dados', 'play_cap_' + id + '.mp3');
+  const capaJpg = path.join('./dados', 'play_img_' + id + '.jpg');
 
   try {
-    await rodarYtDlp(['-f', 'bestaudio/best', '--max-filesize', '24M', '-o', rawAud, video.url]);
-    if (!fs.existsSync(rawAud)) throw new Error('Áudio não gerado');
+    const ok = await baixarMidiaTedStyle(video, rawOut, apenasAudio);
+    if (!ok) return responder('❌ Não consegui baixar agora. Tente outro título ou tente novamente!');
 
-    let thumbBuf = null;
-    if (video.thumbnail) {
+    if (apenasAudio) {
+      let envioMp3 = rawOut;
       try {
-        execFileSync('curl', ['-4', '-s', '-L', '-k', '--max-time', '10', video.thumbnail, '-o', thumbJpg]);
-        if (fs.existsSync(thumbJpg) && fs.statSync(thumbJpg).size > 500) {
-          thumbBuf = fs.readFileSync(thumbJpg);
-        }
+        await runAsync('curl', ['-4', '-s', '-L', '-k', '--max-time', '10', video.thumbnail, '-o', capaJpg], 12000);
+        const temCapa = fs.existsSync(capaJpg) && fs.statSync(capaJpg).size > 1000;
+        const ffArgs = temCapa
+          ? ['-y', '-i', rawOut, '-i', capaJpg, '-map', '0:a', '-map', '1:v', '-acodec', 'libmp3lame', '-b:a', '128k', '-c:v', 'mjpeg', '-id3v2_version', '3', '-metadata', 'title=' + video.title, '-metadata', 'artist=' + (video.author?.name || 'Allium Bot'), '-metadata:s:v', 'title=Album cover', '-metadata:s:v', 'comment=Cover (front)', finalOut]
+          : ['-y', '-i', rawOut, '-vn', '-acodec', 'libmp3lame', '-b:a', '128k', '-id3v2_version', '3', '-metadata', 'title=' + video.title, '-metadata', 'artist=' + (video.author?.name || 'Allium Bot'), finalOut];
+        await runAsync('ffmpeg', ffArgs, 35000);
+        if (fs.existsSync(finalOut) && fs.statSync(finalOut).size > 15000) envioMp3 = finalOut;
       } catch {}
-    }
 
-    if (thumbBuf) {
-      execFileSync('ffmpeg', [
-        '-y', '-loglevel', 'error',
-        '-i', rawAud, '-i', thumbJpg,
-        '-map', '0:a', '-map', '1:v',
-        '-c:a', 'libmp3lame', '-b:a', '128k',
-        '-c:v', 'mjpeg', '-id3v2_version', '3',
-        '-metadata', 'title=' + nomeSeguro,
-        '-metadata', 'artist=' + (video.author?.name || 'Allium Bot'),
-        '-metadata:s:v', 'title=Album cover',
-        '-metadata:s:v', 'comment=Cover (front)',
-        finalMp3
-      ], { timeout: 60000 });
+      const nomeLimpo = String(video.title || 'musica').replace(/[\\/:*?"<>|]/g, '').slice(0, 60).trim() + '.mp3';
+      if (comoDoc) {
+        await sock.sendMessage(from, {
+          document: { url: envioMp3 },
+          mimetype: 'audio/mpeg',
+          fileName: nomeLimpo
+        }, { quoted: msg });
+      } else {
+        await sock.sendMessage(from, {
+          audio: fs.readFileSync(envioMp3),
+          mimetype: 'audio/mpeg',
+          fileName: nomeLimpo
+        }, { quoted: msg });
+      }
     } else {
-      execFileSync('ffmpeg', ['-y', '-loglevel', 'error', '-i', rawAud, '-c:a', 'libmp3lame', '-b:a', '128k', finalMp3], { timeout: 60000 });
+      await sock.sendMessage(from, {
+        video: fs.readFileSync(rawOut),
+        caption: '🎬 *' + video.title + '*'
+      }, { quoted: msg });
     }
-
-    const arqFinal = fs.existsSync(finalMp3) ? finalMp3 : rawAud;
-    const adReply = {
-      title: video.title,
-      body: (video.author?.name || 'YouTube') + ' • ' + (video.timestamp || ''),
-      mediaType: 1,
-      sourceUrl: video.url
-    };
-    if (thumbBuf) adReply.thumbnail = thumbBuf;
-
-    await sock.sendMessage(destino, {
-      audio: fs.readFileSync(arqFinal),
-      mimetype: 'audio/mpeg',
-      fileName: nomeSeguro + '.mp3',
-      ptt: false,
-      contextInfo: { externalAdReply: adReply }
-    }, { quoted: msg });
-
-    if (destino !== from) await responder('📩 Música enviada no seu *privado*!');
+    await reagir('✅');
     return true;
   } finally {
-    [rawAud, thumbJpg, finalMp3].forEach(f => { try { if (fs.existsSync(f)) fs.unlinkSync(f); } catch {} });
+    [rawOut, finalOut, capaJpg].forEach(f => { try { if (fs.existsSync(f)) fs.unlinkSync(f); } catch {} });
   }
 }
 
-async function comandosPlay(sock, msg, comando, texto, from, remetente, responder, reagir) {
-  const rawTxt = (msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || '').trim().toLowerCase();
-  const userClean = (remetente || from).split(':')[0];
-  const chavePend = from + '_' + userClean;
+async function comandosPlay(arg1, arg2, arg3, arg4, arg5, arg6, arg7, arg8) {
+  const opts = (arg1 && arg1.sock)
+    ? arg1
+    : { sock: arg1, msg: arg2, comando: arg3, texto: arg4, from: arg5, responder: arg7, reagir: arg8 };
+  const { sock, from, msg, comando, texto, responder, reagir } = opts;
+  const p = config.prefixo;
+  const rawTxt = (msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || '').trim();
+  const rem = msg?.key?.participant || msg?.key?.remoteJid || from;
+  const chave = from + '_' + rem;
 
-  if (PENDENTES_PLAY.has(chavePend)) {
-    const escolha = rawTxt.replace(/^[^a-z0-9]+/, '');
-    if (['1', 'mp3', 'audio', '2', 'mp4', 'video'].includes(escolha)) {
-      const pend = PENDENTES_PLAY.get(chavePend);
-      PENDENTES_PLAY.delete(chavePend);
-      const modo = ['2', 'mp4', 'video'].includes(escolha) ? 'mp4' : 'mp3';
-      await reagir(modo === 'mp4' ? '🎬' : '🎧');
-      try {
-        return await baixarEEnviarPlay(sock, msg, from, pend.destino, pend.video, modo, responder, reagir);
-      } catch {
-        await reagir('❌');
-        return responder('❌ Falha ao baixar mídia. Tente novamente!');
-      }
+  // Intercepta escolha 1 (MP3) ou 2 (MP4) após *play
+  if (PENDENTES_PLAY.has(chave)) {
+    const esc = rawTxt.replace(/^[^a-zA-Z0-9]+/, '').trim().toLowerCase();
+    if (['1', 'mp3', 'audio', '2', 'mp4', 'video', '3', 'doc', 'arquivo'].includes(esc)) {
+      const pend = PENDENTES_PLAY.get(chave);
+      PENDENTES_PLAY.delete(chave);
+      const ehDoc = ['3', 'doc', 'arquivo'].includes(esc);
+      const ehAudio = ehDoc || ['1', 'mp3', 'audio'].includes(esc);
+      return await entregarPlay(sock, from, msg, pend.video, ehAudio, responder, reagir, ehDoc);
     }
   }
 
-  if (!['play', 'play2', 'play3', 'playcanal', 'mp3', 'mp4'].includes(comando)) return false;
+  if (!['play', 'play2', 'play3', 'musica', 'tocar'].includes(comando)) return false;
 
-  const p = config.prefixo;
-  if (!texto) {
-    await reagir('❌');
-    return responder('🎵 Digite o nome da música! Ex: *' + p + 'play Linkin Park Numb*');
-  }
+  const query = (rawTxt ? rawTxt.replace(/^\S+\s*/, '') : (texto || '')).trim();
+  if (!query) return responder('🎵 Digite o nome da música! Ex: *' + p + 'play rei dos ratos*');
 
   await reagir('🔎');
-  const cfg = lerConfig();
-  const destino = cfg.pv?.[remetente] ? remetente : from;
+  const video = buscarVideoCurl4(query);
+  if (!video) return responder('❌ Não encontrei resultados para *"' + query + '"*.');
 
-  let modoDireto = null;
-  let queryLimpa = texto;
-  if (comando === 'play2' || comando === 'mp4' || /^mp4\s+/i.test(texto) || /^video\s+/i.test(texto)) {
-    modoDireto = 'mp4';
-    queryLimpa = texto.replace(/^(mp4|video)\s+/i, '').trim();
-  } else if (comando === 'play3' || /^mp3\s+/i.test(texto) || /^audio\s+/i.test(texto)) {
-    modoDireto = 'mp3';
-    queryLimpa = texto.replace(/^(mp3|audio)\s+/i, '').trim();
-  }
+  // *play2 baixa vídeo direto | *play3 baixa áudio direto
+  if (comando === 'play2') return await entregarPlay(sock, from, msg, video, false, responder, reagir);
+  if (comando === 'play3') return await entregarPlay(sock, from, msg, video, true, responder, reagir);
+
+  PENDENTES_PLAY.set(chave, { video, expira: Date.now() + 120000 });
+  const legenda =
+    '🎵 *' + video.title + '*\n' +
+    '👤 *Canal:* ' + video.author.name + ' | ⏱️ *Duração:* ' + video.timestamp + '\n\n' +
+    '📥 *Como deseja baixar?*\n' +
+    '*' + p + '1* ➔ 🎵 *MP3* (Arquivo c/ Nome Real e Capa)\n' +
+    '*' + p + '2* ➔ 🎬 *MP4* (Vídeo)\n\n' +
+    '👉 _Responda *' + p + '1* ou *' + p + '2*!_';
 
   try {
-    let video = null;
-    if (/^https?:\/\//i.test(queryLimpa)) {
-      const mId = queryLimpa.match(/(?:v=|youtu\.be\/|shorts\/)([a-zA-Z0-9_-]{11})/);
-      if (mId) {
-        try { const byId = await yts({ videoId: mId[1] }); if (byId?.title) video = byId; } catch {}
-      }
-      if (!video) video = { title: 'Vídeo YouTube', url: queryLimpa, timestamp: '', thumbnail: '', author: { name: 'YouTube' } };
-    } else {
-      let canalFiltro = '';
-      let termoReal = queryLimpa;
-      if (queryLimpa.includes('|')) {
-        const partesP = queryLimpa.split('|').map(s => s.trim());
-        if (comando === 'playcanal') { canalFiltro = partesP[0]; termoReal = partesP[1] || partesP[0]; }
-        else { termoReal = partesP[0]; canalFiltro = partesP[1] || ''; }
-      }
-      const busca = await yts(canalFiltro ? (termoReal + ' ' + canalFiltro) : termoReal);
-      let listaVids = busca?.videos || [];
-      if (canalFiltro) {
-        const cfNorm = norm(canalFiltro);
-        const doCanal = listaVids.filter(v => norm(v.author?.name).includes(cfNorm));
-        if (doCanal.length) listaVids = doCanal;
-      }
-      video = escolherMelhorVideo(listaVids, termoReal);
-    }
-    if (!video) throw new Error('Não encontrado');
-
-    if (modoDireto) {
-      await reagir(modoDireto === 'mp4' ? '🎬' : '🎧');
-      if (video.thumbnail) await sock.sendMessage(destino, {
-        image: { url: video.thumbnail },
-        caption: '🎶 *' + video.title + '*\n👤 *Canal:* ' + video.author.name + ' | ⏱️ *' + video.timestamp + '*\n⏳ _Baixando ' + modoDireto.toUpperCase() + '..._'
-      }, { quoted: msg });
-      return await baixarEEnviarPlay(sock, msg, from, destino, video, modoDireto, responder, reagir);
-    }
-
-    PENDENTES_PLAY.set(chavePend, { video, destino, expira: Date.now() + 120000 });
-    await sock.sendMessage(destino, {
-      image: { url: video.thumbnail },
-      caption:
-        '🎶 *' + video.title + '*\n' +
-        '👤 *Canal:* ' + video.author.name + ' | ⏱️ *Duração:* ' + video.timestamp + '\n\n' +
-        '📥 *Como deseja baixar?*\n' +
-        '1️⃣ *' + p + 'mp3* (ou responda *1*) — Áudio MP3 com Capa\n' +
-        '2️⃣ *' + p + 'mp4* (ou responda *2*) — Vídeo MP4'
-    }, { quoted: msg });
+    await sock.sendMessage(from, { image: { url: video.thumbnail }, caption: legenda }, { quoted: msg });
     return true;
   } catch {
-    await reagir('❌');
-    return responder('❌ Não encontrei essa música agora.');
+    return responder(legenda);
   }
 }
 

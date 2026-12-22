@@ -57,7 +57,7 @@ function baixarComYtDlp(url, destinoBruto) {
       '--no-warnings',
       '--no-check-certificates',
       '--geo-bypass',
-      '--user-agent', 'Mozilla/5.0 (Linux; Android 13) AppleWebKit/537.36 Chrome/120.0.0.0 Mobile Safari/537.36',
+      '--impersonate', 'chrome',
       '-o', destinoBruto,
       url
     ];
@@ -115,7 +115,10 @@ async function comandosDownloads(sock, msg, comando, args, texto, from, remetent
     }
 
     if (!baixou) {
-      baixou = baixarViaCobalt(link, brutoMp4);
+      try {
+        execFileSync('yt-dlp', ['--force-ipv4', '--no-check-certificates', '--no-warnings', '-f', 'best', '-o', brutoMp4, link], { timeout: 60000 });
+        baixou = fs.existsSync(brutoMp4) && fs.statSync(brutoMp4).size > 5000;
+      } catch {}
     }
 
     if (!baixou) throw new Error('Falha no download');

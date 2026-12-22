@@ -33,22 +33,40 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
 
   if (comando === 'menu' || comando === 'comandos') {
     const textoMenu = (
-      `🦇 *${nomeBot} — MENU COMPLETO*\n\n` +
-      `📂 *SUBMENUS:* *${p}ajuda* (Explicação 1-4) | *${p}menu2* | *${p}menuvip* 👑 | *${p}menuadm* | *${p}menudono*\n\n` +
-      `🩸 *ECONOMIA, CLÃS & BOLSA:*\n` +
-      `• *${p}saldo* | *${p}perfil* | *${p}rank* | *${p}diario* | *${p}cacar* | *${p}bau* | *${p}missoes* | *${p}resgatarmissoes*\n` +
-      `• *${p}cla* | *${p}rankcla* | *${p}guerra* | *${p}bolsa* | *${p}compraracao* | *${p}venderacao* | *${p}investir* | *${p}resgatar*\n` +
-      `• *${p}doar* | *${p}roubar* | *${p}assaltar* | *${p}leilao* | *${p}lance* | *${p}resgatarcodigo* | *${p}xpchat*\n\n` +
-      `🐾 *FAMILIARES (20 PETS) & RELÍQUIAS:*\n` +
-      `• *${p}listapets* | *${p}caixapet* | *${p}pet* | *${p}equiparpet* | *${p}evoluirpet* | *${p}desbloquearslot*\n` +
-      `• *${p}coletarpet* | *${p}luacheiapet* | *${p}urubudopix* | *${p}forjar* | *${p}loja* | *${p}comprar* | *${p}equipar* | *${p}mochila*\n\n` +
-      `🎰 *CASSINO & DUELOS (ACEITA %, ½, ¾, TUDO):*\n` +
-      `• *${p}rr* | *${p}rrtudo* | *${p}slots* | *${p}apostar* | *${p}21* (*${p}pedir*/*${p}parar*) | *${p}minas* (*${p}cavar*/*${p}sacarminas*)\n` +
-      `• *${p}casada* (*${p}rolar*) | *${p}duelomoedas* (*${p}d10*) | *${p}masmorra* | *${p}bomba* | *${p}corrida*\n\n` +
-      `🎮 *JOGOS, MÍDIA & CONSULTAS:*\n` +
-      `• *${p}quiz* | *${p}rapido* | *${p}termo* | *${p}bandeira* | *${p}akinator* | *${p}duolingo* | *${p}forca* | *${p}velha* | *${p}impostor*\n` +
-      `• *${p}correio* | *${p}play* | *${p}capa* | *${p}vinil* | *${p}tt* | *${p}ig* | *${p}yt* | *${p}s* | *${p}figtexto* | *${p}meme* | *${p}catbox* | *${p}compactar*\n` +
-      `• *${p}previsao* | *${p}amanha* | *${p}livro* | *${p}letra* | *${p}brawl* | *${p}roblox* | *${p}skin* | *${p}anime* | *${p}pokemon* | *${p}wiki* | *${p}cep* | *${p}cotacao*`
+      `🦇 *${nomeBot} — MENU ORGANIZADO*\n\n` +
+      `📌 *AJUDA & SUBMENUS:*\n` +
+      `• *${p}allium [dúvida]* (Assistente IA)\n` +
+      `• *${p}ajuda* (Tutorial por blocos 1-4)\n` +
+      `• *${p}menu2* | *${p}menuvip* 👑 | *${p}menuadm* | *${p}menudono*\n\n` +
+      `🩸 *1. ECONOMIA & PROGRESSÃO:*\n` +
+      `• *${p}saldo* | *${p}perfil* | *${p}rank* | *${p}diario* | *${p}cacar*\n` +
+      `• *${p}bau* | *${p}missoes* | *${p}resgatarmissoes*\n` +
+      `• *${p}resgatarcodigo* | *${p}xpchat* | *${p}afk*\n` +
+      `• *${p}doar* | *${p}roubar* | *${p}assaltar* | *${p}investir* | *${p}resgatar*\n\n` +
+      `🏰 *2. CLÃS, BOLSA & LEILÃO:*\n` +
+      `• *${p}cla* | *${p}cla criar* | *${p}cla entrar* | *${p}cla doar* | *${p}rankcla* | *${p}guerra*\n` +
+      `• *${p}bolsa* | *${p}compraracao* | *${p}venderacao* | *${p}leilao* | *${p}lance*\n\n` +
+      `🐾 *3. FAMILIARES (20 PETS):*\n` +
+      `• *${p}listapets* | *${p}caixapet* | *${p}pet* | *${p}equiparpet* | *${p}evoluirpet*\n` +
+      `• *${p}desbloquearslot* | *${p}coletarpet* | *${p}luacheiapet* | *${p}urubudopix*\n\n` +
+      `⚔️ *4. COMBATE & HABILIDADES DE ANIME (225+):*\n` +
+      `• *${p}vida* (HP 1.000 / Mana 100) | *${p}senzu*\n` +
+      `• *${p}habilidades* (1 a 18) | *${p}comprarhab* | *${p}atacar*\n\n` +
+      `🎰 *5. CASSINO & DUELOS PVP:*\n` +
+      `• *${p}rr* | *${p}rrtudo* | *${p}slots* | *${p}apostar* | *${p}masmorra* | *${p}bomba* | *${p}corrida*\n` +
+      `• *${p}21* (*${p}pedir*/*${p}parar*) | *${p}minas* (*${p}cavar*/*${p}sacarminas*)\n` +
+      `• *${p}casada* (*${p}rolar*) | *${p}duelomoedas* (*${p}d10*)\n\n` +
+      `🛡️ *6. LOJA & RELÍQUIAS:*\n` +
+      `• *${p}loja* | *${p}comprar* | *${p}equipar* | *${p}mochila* | *${p}forjar*\n` +
+      `• *${p}cruz* | *${p}crucifixo* | *${p}libertar* | *${p}biblia* | *${p}tomo* | *${p}espelho*\n\n` +
+      `🎮 *7. JOGOS & CORREIO ANÔNIMO:*\n` +
+      `• *${p}quiz* | *${p}rapido* | *${p}termo* | *${p}bandeira* | *${p}akinator*\n` +
+      `• *${p}duolingo* | *${p}duovoz* | *${p}velha* | *${p}forca* | *${p}impostor* | *${p}participar*\n` +
+      `• *${p}correio* | *${p}vota* | *${p}morse* | *${p}lembrete*\n\n` +
+      `🎧 *8. MÍDIA, DOWNLOADS & CONSULTAS:*\n` +
+      `• *${p}play* | *${p}capa* | *${p}vinil* | *${p}tt* | *${p}ig* | *${p}yt*\n` +
+      `• *${p}s* | *${p}figtexto* | *${p}meme* | *${p}analisarfig* | *${p}catbox* | *${p}compactar*\n` +
+      `• *${p}previsao* | *${p}amanha* | *${p}livro* | *${p}letra* | *${p}brawl* | *${p}roblox* | *${p}wiki* | *${p}cep* | *${p}cotacao*`
     );
     if (comando === 'menu' && sock && remetente) {
       try {
@@ -61,9 +79,12 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
 
   if (comando === 'menu2') {
     return responder(
-      `📖 *${nomeBot} — ATALHOS & DONO (MENU 2)*\n\n` +
-      `💡 Digite *${p}ajuda* e escolha de *1 a 4* para ver a explicação detalhada de cada comando!\n\n` +
-      `🔱 *Dono/Bot:* *${p}conceder* | *${p}remover* | *${p}contas* | *${p}buffsorte* | *${p}buffjackpot* | *${p}criarcodigo* | *${p}sorteio* | *${p}leilao criar*`
+      `📖 *${nomeBot} — GUIA DE USO (MENU 2)*\n\n` +
+      `💡 *Dúvidas sobre qualquer comando?*\n` +
+      `   • Pergunte direto: *${p}allium como usar o duelo de moedas?*\n` +
+      `   • Ou abra o guia por blocos: *${p}ajuda* (responda *1* a *4*)\n\n` +
+      `🎰 *Apostas Flexíveis:*\n` +
+      `   • Use *50%*, *½*, *¾*, *1/3*, *tudo*, *500k*, *10b* em qualquer jogo!`
     );
   }
 

@@ -86,7 +86,7 @@ async function comandoRoletaPro({ from, remetente, msg, comando, args, responder
   const saldo = user.sangue || 0;
   const aposta = comando === 'rrtudo' ? saldo : parseValorAposta(args[0], saldo);
 
-  if (!aposta || aposta < 10 || aposta > saldo) {
+  if (!aposta || aposta < 1 || aposta > saldo) {
     return responder('🔫 Use: *' + p + 'rr [valor/%/fração] [balas 1-5 ou aleatorio]*\nEx: *' + p + 'rr 70% 1* ou *' + p + 'rr 1/3 aleatorio*');
   }
 

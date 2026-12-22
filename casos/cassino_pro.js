@@ -6,19 +6,32 @@ const { comandoRoletaPro } = require('./roleta_pro');
 const caminhoDb = './dados/usuarios.json';
 
 function registrarResultadoJogo(user, { venceu, jackpot }) {
+  user.totalApostas = (user.totalApostas || 0) + 1;
   if (venceu) {
     user.vitoriasSeguidas = (user.vitoriasSeguidas || 0) + 1;
     user.derrotasSeguidas = 0;
-    user.jackpotsSeguidos = jackpot ? (user.jackpotsSeguidos || 0) + 1 : 0;
+    if (user.vitoriasSeguidas > (user.maxVitoriasSeguidas || 0)) user.maxVitoriasSeguidas = user.vitoriasSeguidas;
+    if (jackpot) {
+      user.jackpotsSeguidos = (user.jackpotsSeguidos || 0) + 1;
+      user.totalJackpots = (user.totalJackpots || 0) + 1;
+      if (user.jackpotsSeguidos > (user.maxJackpotsSeguidos || 0)) user.maxJackpotsSeguidos = user.jackpotsSeguidos;
+    } else {
+      user.jackpotsSeguidos = 0;
+    }
   } else {
     user.derrotasSeguidas = (user.derrotasSeguidas || 0) + 1;
     user.vitoriasSeguidas = 0;
     user.jackpotsSeguidos = 0;
-    if (!Array.isArray(user.titulosObtidos)) user.titulosObtidos = [];
-    if (user.derrotasSeguidas >= 20 && !user.titulosObtidos.includes('Bobo da Corte 🤡')) {
-      user.titulosObtidos.push('Bobo da Corte 🤡');
-    }
+    if (user.derrotasSeguidas > (user.maxDerrotasSeguidas || 0)) user.maxDerrotasSeguidas = user.derrotasSeguidas;
   }
+}
+
+function rodapeStats(user) {
+  return '\n📊 *SEQUÊNCIA ATUAL:*' +
+    '\n   🔥 Vitórias: *' + (user.vitoriasSeguidas || 0) + 'x*' +
+    '\n   💀 Derrotas: *' + (user.derrotasSeguidas || 0) + 'x*' +
+    '\n   🎰 Jackpots: *' + (user.jackpotsSeguidos || 0) + 'x*' +
+    '\n🏦 *Saldo:* *' + fmtNum(user.sangue || 0) + ' 🩸*';
 }
 
 function lerDb() { return fs.existsSync(caminhoDb) ? JSON.parse(fs.readFileSync(caminhoDb)) : {}; }
@@ -94,30 +107,31 @@ async function comandoCassinoPro({ sock, from, remetente, msg, comando, args, re
     const user = db[remetente];
     const saldo = user.sangue || 0;
     const aposta = parseValorAposta(args[0], saldo);
-    if (!aposta || aposta < 10 || aposta > saldo) {
+    if (!aposta || aposta < 1 || aposta > saldo) {
       return responder('🎲 Use: *' + p + 'apostar [valor, %, ½, ¾ ou tudo]* (Saldo: *' + fmtNum(saldo) + ' 🩸*)');
     }
     const buffs = getBonusAtivos();
     const roll = Math.random() * 100;
+    const numSorteado = Math.max(1, Math.min(100, Math.round(roll)));
     const limJack = 3 + (buffs.jackpot * 0.25);
     const limWin = 42 + (buffs.sorte * 0.4);
 
     if (roll < limJack) {
-      const lucro = Math.floor(aposta * 4);
+      const lucro = Math.floor(aposta * 6);
       user.sangue += lucro;
       registrarResultadoJogo(user, { venceu: true, jackpot: true });
       salvarDb(db);
-      return responder('🔥 *JACKPOT (5x)!* Ganhou *+' + fmtNum(lucro) + ' 🩸*!\n🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*');
+      return responder('🎲 *Número sorteado:* *' + numSorteado + ' / 100*\n🔥 *JACKPOT (7x)!* Ganhou *+' + fmtNum(lucro) + ' 🩸*!' + rodapeStats(user));
     } else if (roll < limWin) {
       const lucro = Math.floor(aposta * 0.85);
       user.sangue += lucro;
       registrarResultadoJogo(user, { venceu: true, jackpot: false });
       salvarDb(db);
-      return responder('🎉 *VENCEU (+85%)!* Ganhou *+' + fmtNum(lucro) + ' 🩸*!\n🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*');
+      return responder('🎲 *Número sorteado:* *' + numSorteado + ' / 100*\n🎉 *VENCEU (+85%)!* Ganhou *+' + fmtNum(lucro) + ' 🩸*!' + rodapeStats(user));
     } else {
       user.sangue -= aposta;
       salvarDb(db);
-      return responder('💀 *PERDEU!* Perdeu *-' + fmtNum(aposta) + ' 🩸*.\n🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*');
+      return responder('🎲 *Número sorteado:* *' + numSorteado + ' / 100*\n💀 *PERDEU!* Perdeu *-' + fmtNum(aposta) + ' 🩸*.' + rodapeStats(user));
     }
   }
 
@@ -149,7 +163,7 @@ async function comandoCassinoPro({ sock, from, remetente, msg, comando, args, re
     const user = db[remetente];
     const saldo = user.sangue || 0;
     const aposta = parseValorAposta(args[0], saldo);
-    if (!aposta || aposta < 10 || aposta > saldo) return responder('🎰 Use: *' + p + 'slots [valor, %, ½, ¾ ou tudo]*');
+    if (!aposta || aposta < 1 || aposta > saldo) return responder('🎰 Use: *' + p + 'slots [valor, %, ½, ¾ ou tudo]*');
 
     const buffs = getBonusAtivos();
     let cSupremo = 0.004 + (buffs.jackpot / 800); // 0.4% base (25x)

@@ -70,6 +70,41 @@ async function comandoMecanicasExtras({ sock, from, remetente, msg, comando, arg
     }, { quoted: msg });
   }
 
+  // *masmorra [valor/%/½/¾/tudo]
+  if (comando === 'masmorra' || comando === 'dungeon') {
+    const aposta = parseValorAposta(args[0], user.sangue || 0);
+    if (!aposta || aposta < 20 || aposta > (user.sangue || 0)) {
+      return responder('🏰 Use: *' + p + 'masmorra [valor, %, ½, ¾ ou tudo]*');
+    }
+    user.sangue -= aposta;
+    const roll = Math.random();
+    if (roll < 0.36) {
+      const mult = roll < 0.08 ? 3.5 : 2.1;
+      const premio = Math.floor(aposta * mult);
+      user.sangue += premio;
+      user.vitoriasSeguidas = (user.vitoriasSeguidas || 0) + 1;
+      user.derrotasSeguidas = 0;
+      salvarDb(db);
+      return responder(
+        '🏰 *MASMORRA CONQUISTADA (' + mult + 'x)!*\n' +
+        '⚔️ Você derrotou o guardião e saqueou o tesouro!\n' +
+        '🩸 *Retorno:* *+' + fmtNum(premio) + ' 🩸*\n' +
+        '🔥 *Vitórias:* ' + user.vitoriasSeguidas + 'x | 💀 *Derrotas:* 0x\n' +
+        '🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*'
+      );
+    }
+    user.derrotasSeguidas = (user.derrotasSeguidas || 0) + 1;
+    user.vitoriasSeguidas = 0;
+    user.jackpotsSeguidos = 0;
+    salvarDb(db);
+    return responder(
+      '🏰 *DERROTADO NA MASMORRA!*\n' +
+      '💀 Uma armadilha abissal consumiu *-' + fmtNum(aposta) + ' 🩸*!\n' +
+      '🔥 *Vitórias:* 0x | 💀 *Derrotas:* ' + user.derrotasSeguidas + 'x\n' +
+      '🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*'
+    );
+  }
+
   // 5. *bomba [1|2|3] [valor/%/½/¾/tudo] — 1 fio seguro de 3 (2.4x)
   if (comando === 'bomba') {
     const fio = parseInt(args[0], 10);

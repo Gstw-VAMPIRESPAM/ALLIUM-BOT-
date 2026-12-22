@@ -49,6 +49,13 @@ async function comandoPetForja({ sock, from, remetente, msg, comando, args, resp
       salvarDb(db);
       return responder('📦 *CAIXA ABERTA...* 💨\nVeio *VAZIA*! (Você já possui *' + totalPets + '* familiar(es), aumentando a dificuldade).');
     }
+    const jaTem = [...user.petsEquipados, ...user.petsGuardados].some(x => x.id === sorteado.id);
+    if (jaTem) {
+      const reembolso = Math.floor(custo * 0.50);
+      user.sangue += reembolso;
+      salvarDb(db);
+      return responder('📦 *FAMILIAR REPETIDO!* Você já possui *' + sorteado.nome + '*!\n♻️ Convertido automaticamente em *+' + fmtNum(reembolso) + ' 🩸* (50% da caixa)!');
+    }
     user.petsGuardados.push(sorteado);
     salvarDb(db);
     return responder('🎉 *NOVO FAMILIAR!*\n✨ *' + sorteado.nome + '* (' + sorteado.raridade + ')\n🔮 _' + sorteado.desc + '_\n👉 Equipe com *' + p + 'equiparpet ' + user.petsGuardados.length + '*');
@@ -92,13 +99,17 @@ async function comandoPetForja({ sock, from, remetente, msg, comando, args, resp
     const agora = Date.now();
     const msgs = [];
     if (user.petsEquipados.some(x => x.id === 'humano')) {
-      if (agora - (user.ultimoHumano || 0) >= 600000) { user.ultimoHumano = agora; user.sangue += 1000; msgs.push('🧍 *Humano:* *+1.000 🩸*!'); }
+      const petHum = user.petsEquipados.find(x => x.id === 'humano');
+      const ganhoHum = 1000 * (petHum?.nivel || 1);
+      if (agora - (user.ultimoHumano || 0) >= 600000) { user.ultimoHumano = agora; user.sangue += ganhoHum; msgs.push('🧍 *Humano (Nv.' + (petHum?.nivel || 1) + '):* *+' + fmtNum(ganhoHum) + ' 🩸*!'); }
       else msgs.push('🧍 *Humano:* aguarde *' + Math.ceil((600000 - (agora - user.ultimoHumano)) / 60000) + 'm*.');
     }
     if (user.petsEquipados.some(x => x.id === 'corvo')) {
       if (agora - (user.ultimoCorvo || 0) >= 1200000) {
         user.ultimoCorvo = agora;
-        if (Math.random() < 0.01) { const g = Math.max(1000, Math.floor(user.sangue * 0.1)); user.sangue += g; msgs.push('🐦‍⬛ *Corvo achou cadáver!* *+' + fmtNum(g) + ' 🩸*!'); }
+        const petCor = user.petsEquipados.find(x => x.id === 'corvo');
+        const chCor = 0.01 + ((petCor?.nivel || 1) - 1) * 0.005;
+        if (Math.random() < chCor) { const g = Math.max(1000, Math.floor(user.sangue * 0.1)); user.sangue += g; msgs.push('🐦‍⬛ *Corvo achou cadáver!* *+' + fmtNum(g) + ' 🩸*!'); }
         else msgs.push('🐦‍⬛ *Corvo:* nada encontrado (1% chance).');
       } else msgs.push('🐦‍⬛ *Corvo:* aguarde *' + Math.ceil((1200000 - (agora - user.ultimoCorvo)) / 60000) + 'm*.');
     }
@@ -126,7 +137,9 @@ async function comandoPetForja({ sock, from, remetente, msg, comando, args, resp
       return responder('🦅💸 Responda à mensagem de *vitória de aposta* de outro player com *' + p + 'urubudopix*!');
     }
     user.ultimoUrubu = Date.now();
-    if (Math.random() < 0.01) {
+    const petUru = user.petsEquipados.find(x => x.id === 'urubu');
+    const chUru = 0.01 + ((petUru?.nivel || 1) - 1) * 0.005;
+    if (Math.random() < chUru) {
       const mVal = txtCit.match(/\+([\d.]+)/);
       const base = mVal ? Number(mVal[1].replace(/\./g, '')) : Math.floor((db[vitimaJid].sangue || 0) * 0.1);
       const golpe = Math.min(db[vitimaJid].sangue || 0, Math.max(500, Math.floor(base * 0.5)));

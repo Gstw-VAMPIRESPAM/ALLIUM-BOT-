@@ -175,7 +175,7 @@ async function comandoUtilRapido({ sock, from, msg, comando, consulta, responder
     // Inicia nova pergunta do banco gigante sem repetir
     if (qAtual && qAtual.timer) clearTimeout(qAtual.timer);
     if (!global._filaQuiz) global._filaQuiz = {};
-    const bancoTotal = [...QUIZ_PERGUNTAS, ...MEGA_BANCO_QUIZ];
+    const bancoTotal = MEGA_BANCO_QUIZ;
     if (!global._filaQuiz[from] || global._filaQuiz[from].length === 0) {
       global._filaQuiz[from] = bancoTotal.map((_, i) => i).sort(() => Math.random() - 0.5);
     }
