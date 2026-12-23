@@ -42,7 +42,7 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `• *${p}saldo* | *${p}perfil* | *${p}rank* | *${p}diario* | *${p}roleta* (6h) | *${p}cacar*
       • *${p}cofre* (*${p}guardar*/*${p}sacarcofre*)\n` +
       `• *${p}profissao* (*${p}escolherprof*/*${p}trabalharprof*) | *${p}mercadonegro* (*${p}comprarsombrio*)
-      • *${p}bau* | *${p}conquistas* | *${p}streak* | *${p}missoes* | *${p}resgatarmissoes*\n` +
+      • *${p}passe* (*${p}resgatarpasse*) | *${p}bau* | *${p}conquistas* | *${p}streak* | *${p}missoes* | *${p}resgatarmissoes*\n` +
       `• *${p}resgatarcodigo* | *${p}xpchat* | *${p}afk*\n` +
       `• *${p}doar* | *${p}emprestar* (*${p}pagaremprestimo*/*${p}dividas*) | *${p}roubar* | *${p}assaltar* | *${p}assaltobanco* (*${p}entrarassalto*) | *${p}drop* (*${p}pegar*) | *${p}investir* | *${p}resgatar*\n\n` +
       `🏰 *2. CLÃS, BOLSA & LEILÃO:*\n` +
@@ -66,7 +66,7 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `• *${p}loja* | *${p}comprar* | *${p}equipar* | *${p}mochila* | *${p}forjar*\n` +
       `• *${p}cruz* | *${p}crucifixo* | *${p}libertar* | *${p}biblia* | *${p}tomo* | *${p}espelho*\n\n` +
       `🎮 *7. JOGOS & CORREIO ANÔNIMO:*\n` +
-      `• *${p}quiz* | *${p}rapido* | *${p}desafio* (*${p}resp*) | *${p}termo* | *${p}bandeira* | *${p}akinator*\n` +
+      `• *${p}quiz* | *${p}rapido* | *${p}detetive* (*${p}acusar*) | *${p}desafio* (*${p}resp*) | *${p}termo* | *${p}bandeira* | *${p}akinator*\n` +
       `• *${p}duolingo* | *${p}duovoz* | *${p}velha* | *${p}forca* | *${p}impostor* | *${p}participar*\n` +
       `• *${p}casar* | *${p}aceitarcasamento* | *${p}casal* | *${p}divorcio*
       • *${p}correio* | *${p}vota* | *${p}morse* | *${p}lembrete*\n\n` +
