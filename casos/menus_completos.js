@@ -44,7 +44,8 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `• *${p}resgatarcodigo* | *${p}xpchat* | *${p}afk*\n` +
       `• *${p}doar* | *${p}roubar* | *${p}assaltar* | *${p}assaltobanco* (*${p}entrarassalto*) | *${p}drop* (*${p}pegar*) | *${p}investir* | *${p}resgatar*\n\n` +
       `🏰 *2. CLÃS, BOLSA & LEILÃO:*\n` +
-      `• *${p}cla* | *${p}cla criar* | *${p}cla entrar* | *${p}cla doar* | *${p}rankcla* | *${p}guerra*\n` +
+      `• *${p}cla* | *${p}cla criar* | *${p}cla entrar* | *${p}cla doar* | *${p}cla evoluir* | *${p}cla buff* | *${p}cla salario*
+      • *${p}rankcla* | *${p}guerra @lider* | *${p}sabotar @lider* | *${p}cla sair* | *${p}cla expulsar*\n` +
       `• *${p}bolsa* | *${p}compraracao* | *${p}venderacao* | *${p}leilao* | *${p}lance*\n\n` +
       `🐾 *3. FAMILIARES (20 PETS):*\n` +
       `• *${p}listapets* | *${p}caixapet* | *${p}pet* | *${p}equiparpet* | *${p}evoluirpet*\n` +
