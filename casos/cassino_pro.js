@@ -110,13 +110,13 @@ async function comandoCassinoPro({ sock, from, remetente, msg, comando, args, re
     const limWin = 42 + (buffs.sorte * 0.4);
 
     if (roll < limJack) {
-      const lucro = Math.floor(aposta * 6);
+      const lucro = aposta * 6;
       user.sangue += lucro;
       registrarResultadoJogo(user, { venceu: true, jackpot: true });
       salvarDb(db);
       return responder('🔥 *JACKPOT CARMESIM (7x)!* (Sorte: ' + numSorteado + '/100)\nGanhou *+' + fmtNum(lucro) + ' 🩸*! (Jackpots seguidos: ' + user.jackpotsSeguidos + 'x)\nSaldo: *' + fmtNum(user.sangue) + ' 🩸*');
     } else if (roll < limWin) {
-      const lucro = Math.floor(aposta * 0.85);
+      const lucro = aposta;
       user.sangue += lucro;
       registrarResultadoJogo(user, { venceu: true, jackpot: false });
       salvarDb(db);
