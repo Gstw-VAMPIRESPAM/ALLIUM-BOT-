@@ -129,13 +129,13 @@ async function comandoCassinoPro({ sock, from, remetente, msg, comando, args, re
     if (roll < limJack) {
       const lucro = aposta * 6;
       user.sangue += lucro;
-      registrarResultadoJogo(user, { venceu: true, jackpot: true });
+      user.totalApostas = (user.totalApostas || 0) + 1; user.derrotasSeguidas = 0; user.vitoriasSeguidas = 0; user.jackpotsSeguidos = (user.jackpotsSeguidos || 0) + 1; user.totalJackpots = (user.totalJackpots || 0) + 1;
       salvarDb(db);
       return responder('🔥 *JACKPOT CARMESIM (7x)!* (Sorte: ' + numSorteado + '/100)\nGanhou *+' + fmtNum(lucro) + ' 🩸*! (Jackpots seguidos: ' + user.jackpotsSeguidos + 'x)\nSaldo: *' + fmtNum(user.sangue) + ' 🩸*');
     } else if (roll < limWin) {
       const lucro = aposta;
       user.sangue += lucro;
-      registrarResultadoJogo(user, { venceu: true, jackpot: false });
+      user.totalApostas = (user.totalApostas || 0) + 1; user.derrotasSeguidas = 0; user.jackpotsSeguidos = 0; user.vitoriasSeguidas = (user.vitoriasSeguidas || 0) + 1;
       salvarDb(db);
       return responder('🎰 *VENCEU (2x)!* (Sorte: ' + numSorteado + '/100)\nGanhou *+' + fmtNum(lucro) + ' 🩸*! (Vitórias seguidas: ' + user.vitoriasSeguidas + 'x)\nSaldo: *' + fmtNum(user.sangue) + ' 🩸*');
     } else {
@@ -201,7 +201,7 @@ async function comandoCassinoPro({ sock, from, remetente, msg, comando, args, re
       salvarDb(db);
       return responder('🎰 *SLOTS*\n\n┃ ' + r1 + ' ┃ ' + r2 + ' ┃ ' + r3 + ' ┃\n\n' + titulo + '\n🩸 *Retorno:* *+' + fmtNum(premio) + ' 🩸*\n🔥 *Vitórias:* ' + user.vitoriasSeguidas + 'x | 🎰 *Jackpots:* ' + user.jackpotsSeguidos + 'x\n🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*');
     }
-    registrarResultadoJogo(user, { venceu: false, jackpot: false });
+    user.totalApostas = (user.totalApostas || 0) + 1; user.vitoriasSeguidas = 0; user.jackpotsSeguidos = 0; user.derrotasSeguidas = (user.derrotasSeguidas || 0) + 1;
     salvarDb(db);
     return responder('🎰 *SLOTS*\n\n┃ ' + r1 + ' ┃ ' + r2 + ' ┃ ' + r3 + ' ┃\n\n' + titulo + ' (-*' + fmtNum(aposta) + ' 🩸*)\n💀 *Derrotas seguidas:* ' + user.derrotasSeguidas + 'x\n🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*');
   }

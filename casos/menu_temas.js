@@ -89,7 +89,8 @@ function getTemasMenu2(p) {
         `• *${p}tt [link]* | *${p}ig [link]* | *${p}yt [link]*\n` +
         `• *${p}s* _(Figurinha)_ | *${p}figtexto* | *${p}meme* | *${p}analisarfig*\n` +
         `• *${p}catbox* | *${p}compactar* | *${p}qr [texto]* | *${p}encurtar [link]*\n` +
-        `• *${p}toimg* _(Figurinha -> Foto)_ | *${p}enquete Pergunta | Op1 | Op2* | *${p}cronometro [seg]* | *${p}calc* | *${p}traduzir*
+        `• *${p}toimg* _(Figurinha -> Foto)_ | *${p}enquete Pergunta | Op1 | Op2*
+        ` + `• *${p}sorteartime [qtd] [nomes]* | *${p}lembrar [min] [msg]* | *${p}palindromo* | *${p}cronometro [seg]* | *${p}calc* | *${p}traduzir*
         ` + `• *${p}resumir* | *${p}corrigir* | *${p}gerarsenha* | *${p}afk* | *${p}lembrete*`
     },
     '9': {
@@ -99,7 +100,7 @@ function getTemasMenu2(p) {
         `• *${p}allium [sua dúvida]* _(Assistente Inteligente)_\n` +
         `• *${p}previsao [bairro/cidade]* | *${p}amanha [bairro/cidade]*\n` +
         `• *${p}livro [nome]* _(PDF completo)_ | *${p}letra [música]*\n` +
-        `• *${p}clima5 [cidade]* | *${p}ytbusca [termo]* | *${p}dicionario* | *${p}feriados*
+        `• *${p}clima5 [cidade]* | *${p}fuso [cidade]* | *${p}ytbusca [termo]* | *${p}dicionario* | *${p}feriados*
         ` + `• *${p}brawl [tag]* | *${p}roblox [user]* | *${p}wiki* | *${p}cep* | *${p}cotacao*`
     }
   };

@@ -1,3 +1,4 @@
+const { comandoNovidadesUteis2 } = require('./novidades_uteis2');
 const { comandoVisualSpotifyEnquete } = require('./visual_spotify_enquete');
 const { comandoIneditosReais } = require('./ineditos_reais');
 const { comandoPescaSorteio } = require('./pesca_sorteio');
@@ -202,6 +203,8 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   if (await comandoPescaSorteio({ sock, from, remetente: _remPS, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   const _remIR = msg.key.participant || msg.key.remoteJid || "";
   const _remVSE = msg.key.participant || msg.key.remoteJid || "";
+  const _remNU2 = msg.key.participant || msg.key.remoteJid || "";
+  if (await comandoNovidadesUteis2({ sock, from, remetente: _remNU2, msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) return true;
   if (await comandoVisualSpotifyEnquete({ sock, from, remetente: _remVSE, msg, comando, responder, reagir })) return true;
   if (await comandoIneditosReais({ sock, from, remetente: _remIR, msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) return true;
   if (await comandoMenusCompletos({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder })) return true;
