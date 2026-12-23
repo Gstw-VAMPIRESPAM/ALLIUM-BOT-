@@ -1,3 +1,4 @@
+const { comandoClasTerritorios } = require('./clas_territorios');
 const { comandoTorneioBounty } = require('./torneio_bounty');
 const { comandoConquistasLoteria } = require('./conquistas_loteria');
 const { comandoClasExpansao } = require('./clas_expansao');
@@ -116,6 +117,7 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   if (await comandoExtrasIneditos({ sock, from, remetente: _remCC, msg, comando, responder, reagir })) return true;
   if (await comandoNovasIdeias({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   const _remCA = msg.key.participant || msg.key.remoteJid || "";
+  if (await comandoClasTerritorios({ sock, from, remetente: _remCA, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   if (await comandoClasExpansao({ sock, from, remetente: _remCA, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   if (await comandoClasAcoes({ sock, from, remetente: _remCA, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   if (await comandoBlackjackPro({ from, remetente: _remCA, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;

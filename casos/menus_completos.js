@@ -45,6 +45,7 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `• *${p}doar* | *${p}emprestar* (*${p}pagaremprestimo*/*${p}dividas*) | *${p}roubar* | *${p}assaltar* | *${p}assaltobanco* (*${p}entrarassalto*) | *${p}drop* (*${p}pegar*) | *${p}investir* | *${p}resgatar*\n\n` +
       `🏰 *2. CLÃS, BOLSA & LEILÃO:*\n` +
       `• *${p}cla* | *${p}cla criar* | *${p}cla entrar* | *${p}cla doar* | *${p}cla evoluir* | *${p}cla buff* | *${p}cla salario*
+      • *${p}territorios* | *${p}dominar [1-4]* | *${p}coletarterritorio* | *${p}cla sublider* | *${p}cla aviso* | *${p}cla aliar* | *${p}cla transferir*
       • *${p}rankcla* | *${p}guerra @lider* | *${p}sabotar @lider* | *${p}cla sair* | *${p}cla expulsar*\n` +
       `• *${p}bolsa* | *${p}compraracao* | *${p}venderacao* | *${p}leilao* | *${p}lance*\n\n` +
       `🐾 *3. FAMILIARES (20 PETS):*\n` +
