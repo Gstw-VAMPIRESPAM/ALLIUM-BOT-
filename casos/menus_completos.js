@@ -40,9 +40,9 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `• *${p}menu2* | *${p}menuvip* 👑 | *${p}menuadm* | *${p}menudono*\n\n` +
       `🩸 *1. ECONOMIA & PROGRESSÃO:*\n` +
       `• *${p}saldo* | *${p}perfil* | *${p}rank* | *${p}diario* | *${p}cacar*\n` +
-      `• *${p}bau* | *${p}streak* | *${p}missoes* | *${p}resgatarmissoes*\n` +
+      `• *${p}bau* | *${p}conquistas* | *${p}streak* | *${p}missoes* | *${p}resgatarmissoes*\n` +
       `• *${p}resgatarcodigo* | *${p}xpchat* | *${p}afk*\n` +
-      `• *${p}doar* | *${p}roubar* | *${p}assaltar* | *${p}assaltobanco* (*${p}entrarassalto*) | *${p}drop* (*${p}pegar*) | *${p}investir* | *${p}resgatar*\n\n` +
+      `• *${p}doar* | *${p}emprestar* (*${p}pagaremprestimo*/*${p}dividas*) | *${p}roubar* | *${p}assaltar* | *${p}assaltobanco* (*${p}entrarassalto*) | *${p}drop* (*${p}pegar*) | *${p}investir* | *${p}resgatar*\n\n` +
       `🏰 *2. CLÃS, BOLSA & LEILÃO:*\n` +
       `• *${p}cla* | *${p}cla criar* | *${p}cla entrar* | *${p}cla doar* | *${p}cla evoluir* | *${p}cla buff* | *${p}cla salario*
       • *${p}rankcla* | *${p}guerra @lider* | *${p}sabotar @lider* | *${p}cla sair* | *${p}cla expulsar*\n` +
@@ -55,7 +55,7 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `• *${p}habilidades* (1 a 18) | *${p}comprarhab* | *${p}atacar*
       • *${p}boss* | *${p}atacarboss* | *${p}duelopvp* (*${p}golpe*) | *${p}rankpvp*\n\n` +
       `🎰 *5. CASSINO & DUELOS PVP:*\n` +
-      `• *${p}rr* | *${p}rrtudo* | *${p}slots* | *${p}apostar* | *${p}masmorra* | *${p}bomba* | *${p}corrida*\n` +
+      `• *${p}rr* | *${p}rrtudo* | *${p}slots* | *${p}apostar* | *${p}loteria* | *${p}masmorra* | *${p}bomba* | *${p}corrida*\n` +
       `• *${p}21* (*${p}pedir*/*${p}parar*) | *${p}minas* (*${p}cavar*/*${p}sacarminas*)\n` +
       `• *${p}casada* (*${p}rolar*) | *${p}duelomoedas* (*${p}d10*)\n\n` +
       `🛡️ *6. LOJA & RELÍQUIAS:*\n` +
