@@ -1,97 +1,240 @@
 const fs = require('fs');
 const config = require('../config');
 const { fmtNum, parseValorAposta, ehDonoOuBot } = require('./parser_apostas');
+const { FAMILIARES_POOL } = require('./familiares_dados');
 const caminhoDb = './dados/usuarios.json';
-const caminhoLeilao = './dados/leilao.json';
 
-function lerDb() { return fs.existsSync(caminhoDb) ? JSON.parse(fs.readFileSync(caminhoDb)) : {}; }
+function lerDb() { return fs.existsSync(caminhoDb) ? JSON.parse(fs.readFileSync(caminhoDb, 'utf8')) : {}; }
 function salvarDb(db) { fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2)); }
+
+const TITULOS_LEILAO = [
+  'Soberano das Sombras 👑',
+  'Arquiteto do Eclipse 🌑',
+  'Monarca Carmesim 🩸',
+  'Herdeiro de Drácula 🧛',
+  'Imperador da Meia-Noite 🌌',
+  'Senhor do Abismo 👁️',
+  'Devorador de Almas 💀',
+  'Portador do Cálice Eterno 🏆',
+  'Lorde da Lua de Sangue 🌕',
+  'O Imortal de Las Noches 🏰',
+  'Sombra Suprema 🗡️',
+  'Rei do Submundo 🔱',
+  'Arauto do Apocalipse 🔥',
+  'Colecionador de Relíquias 🏺',
+  'Lenda Viva da Noite 🦇'
+];
+
+const LEILOES_ATIVOS = new Map();
+
+function escolherPremioLeilao(db, tipoArg, textoCustom) {
+  const tipo = String(tipoArg || '').toLowerCase();
+
+  if (tipo === 'pet' || tipo === 'familiar') {
+    const raros = FAMILIARES_POOL.filter(f => !f.raridade.includes('Comum'));
+    const esc = raros[Math.floor(Math.random() * raros.length)];
+    return {
+      categoria: 'pet',
+      nome: '🐾 Familiar Exclusivo: ' + esc.nome + ' [' + esc.raridade + ']',
+      petObj: { ...esc, nivel: 1 }
+    };
+  }
+
+  if (tipo === 'reliquia' || tipo === 'reliquias' || tipo === 'itens') {
+    return {
+      categoria: 'reliquia',
+      nome: '🏺 Pacote Lendário (3x Coroa 👑 + 5x Bíblia 📕 + 5x Candelabro 🕯️)'
+    };
+  }
+
+  if (textoCustom) {
+    return { categoria: 'titulo', nome: textoCustom, tituloStr: textoCustom };
+  }
+
+  const jaUsados = new Set();
+  for (const u of Object.values(db || {})) {
+    if (u?.titulo) jaUsados.add(u.titulo);
+    if (Array.isArray(u?.titulosObtidos)) u.titulosObtidos.forEach(t => jaUsados.add(t));
+  }
+  const livres = TITULOS_LEILAO.filter(t => !jaUsados.has(t));
+  const pool = livres.length ? livres : TITULOS_LEILAO;
+  const escT = pool[Math.floor(Math.random() * pool.length)];
+  return { categoria: 'titulo', nome: '🏷️ Título Único: ' + escT, tituloStr: escT };
+}
+
+async function finalizarLeilao(sock, from) {
+  const l = LEILOES_ATIVOS.get(from);
+  if (!l) return;
+  LEILOES_ATIVOS.delete(from);
+  if (l.timer) clearTimeout(l.timer);
+
+  if (!l.maiorLicitante) {
+    return sock.sendMessage(from, { text: '🔨 *LEILÃO ENCERRADO!* Ninguém deu lance por *' + l.premio.nome + '*.' }).catch(() => {});
+  }
+
+  const db = lerDb();
+  const win = db[l.maiorLicitante];
+  if (!win || (win.sangue || 0) < l.lanceAtual) {
+    return sock.sendMessage(from, { text: '❌ *LEILÃO CANCELADO!* O vencedor não tinha saldo suficiente no encerramento.' }).catch(() => {});
+  }
+
+  win.sangue -= l.lanceAtual;
+  if (l.premio.categoria === 'titulo') {
+    if (!Array.isArray(win.titulosObtidos)) win.titulosObtidos = [];
+    if (!win.titulosObtidos.includes(l.premio.tituloStr)) win.titulosObtidos.push(l.premio.tituloStr);
+    win.titulo = l.premio.tituloStr;
+  } else if (l.premio.categoria === 'pet') {
+    if (!Array.isArray(win.petsGuardados)) win.petsGuardados = [];
+    win.petsGuardados.push(l.premio.petObj);
+  } else if (l.premio.categoria === 'reliquia') {
+    win.coroas = Math.min(5, (win.coroas || 0) + 3);
+    win.biblias = (win.biblias || 0) + 5;
+    win.candelabros = (win.candelabros || 0) + 5;
+  }
+  salvarDb(db);
+
+  return sock.sendMessage(from, {
+    text:
+      '🔨 *VENDIDO!! LEILÃO ENCERRADO!*\n\n' +
+      '🎁 *Prêmio:* *' + l.premio.nome + '*\n' +
+      '👑 *Vencedor:* @' + l.maiorLicitante.split('@')[0] + '\n' +
+      '💰 *Lance Final:* *' + fmtNum(l.lanceAtual) + ' 🩸*',
+    mentions: [l.maiorLicitante]
+  }).catch(() => {});
+}
 
 async function comandoInvestLeilao({ sock, from, remetente, msg, comando, args, responder }) {
   const p = config.prefixo;
 
+  // 1. INVESTIR / RESGATAR (+12% por hora)
   if (comando === 'investir' || comando === 'resgatar') {
     const db = lerDb();
-    if (!db[remetente]) db[remetente] = { nome: msg.pushName || 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] };
-    const user = db[remetente];
+    if (!db[remetente]) return responder('❌ Crie seu perfil primeiro!');
+    const u = db[remetente];
 
     if (comando === 'investir') {
-      if (user.investimento?.valor > 0) {
-        const hrs = Math.floor((Date.now() - user.investimento.inicio) / 3600000);
-        const rend = Math.floor(user.investimento.valor * Math.min(2.5, hrs * 0.12));
-        return responder('🏦 *INVESTIMENTO ATIVO*\n💰 *Aplicado:* *' + fmtNum(user.investimento.valor) + ' 🩸*\n⏳ *Tempo:* ' + hrs + 'h | 📈 *Lucro:* *+' + fmtNum(rend) + ' 🩸*\n👉 Use *' + p + 'resgatar* para sacar!');
+      const val = parseValorAposta(args[0], u.sangue || 0);
+      if (!val || val < 100 || val > (u.sangue || 0)) {
+        const atual = u.investido || 0;
+        const hrs = u.investidoEm ? ((Date.now() - u.investidoEm) / 3600000).toFixed(1) : '0.0';
+        return responder('🏦 *BANCO CARMESIM (+12%/hora)*\n💰 *Aplicado:* *' + fmtNum(atual) + ' 🩸* (' + hrs + 'h)\n👉 Use: *' + p + 'investir [valor/%]* ou *' + p + 'resgatar*');
       }
-      const val = parseValorAposta(args[0], user.sangue || 0);
-      if (!val || val < 100 || val > (user.sangue || 0)) return responder('🏦 Use: *' + p + 'investir [valor, % ou fração]* (rende +12% por hora!).');
-      user.sangue -= val;
-      user.investimento = { valor: val, inicio: Date.now() };
+      u.sangue -= val;
+      u.investido = (u.investido || 0) + val;
+      if (!u.investidoEm) u.investidoEm = Date.now();
       salvarDb(db);
-      return responder('🏦 *INVESTIMENTO APLICADO!*\n💰 *Valor:* *' + fmtNum(val) + ' 🩸*\n📈 Rende *+12% a cada 1 hora*! Use *' + p + 'resgatar* para sacar.');
+      return responder('🏦 Aplicou *' + fmtNum(val) + ' 🩸* no Banco Carmesim (+12% por hora)!\n💰 *Total aplicado:* *' + fmtNum(u.investido) + ' 🩸*');
     }
 
-    if (!user.investimento?.valor) return responder('ℹ️ Nenhum investimento ativo.');
-    const hrs = Math.floor((Date.now() - user.investimento.inicio) / 3600000);
-    const lucro = Math.floor(user.investimento.valor * Math.min(2.5, hrs * 0.12));
-    const total = user.investimento.valor + lucro;
-    user.sangue = (user.sangue || 0) + total;
-    delete user.investimento;
+    if (!u.investido || u.investido <= 0) return responder('ℹ️ Você não possui sangue investido no momento.');
+    const horas = Math.min(48, Math.max(0, (Date.now() - (u.investidoEm || Date.now())) / 3600000));
+    const lucro = Math.floor(u.investido * 0.12 * horas);
+    const total = u.investido + lucro;
+    u.sangue = (u.sangue || 0) + total;
+    u.investido = 0;
+    u.investidoEm = 0;
     salvarDb(db);
-    return responder('💵 *RESGATADO!*\n📈 *Lucro (' + hrs + 'h):* *+' + fmtNum(lucro) + ' 🩸*\n💰 *Total:* *+' + fmtNum(total) + ' 🩸*\n🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*');
+    return responder('💰 *RESGATE CONCLUÍDO!*\n📈 *Rendimento (' + horas.toFixed(1) + 'h):* *+' + fmtNum(lucro) + ' 🩸*\n🩸 *Total recebido:* *+' + fmtNum(total) + ' 🩸*');
   }
 
-  if (comando === 'leilao' || comando === 'lance' || comando === 'fecharleilao') {
-    let leilao = fs.existsSync(caminhoLeilao) ? JSON.parse(fs.readFileSync(caminhoLeilao)) : null;
+  // 2. LEILÃO & LANCE
+  if (comando === 'leilao' || comando === 'lance') {
+    const db = lerDb();
+    if (!db[remetente]) db[remetente] = { nome: msg.pushName || 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] };
+    const sub = String(args[0] || '').toLowerCase();
 
-    if (comando === 'leilao' && args[0]?.toLowerCase() === 'criar') {
-      if (!ehDonoOuBot(msg, remetente)) return responder('🔱 Apenas o Dono pode abrir leilão!');
-      const lanceMin = parseValorAposta(args[args.length - 1], 1e24) || 10000;
-      const nomeTit = args.slice(1, -1).join(' ') || 'Relíquia Única do Eclipse 🌑👑';
-      leilao = { titulo: nomeTit, maiorLance: lanceMin, vencedor: null, ativo: true };
-      fs.writeFileSync(caminhoLeilao, JSON.stringify(leilao, null, 2));
-      return responder('🔨 *LEILÃO ABERTO!*\n👑 *Título:* *' + nomeTit + '*\n💰 *Lance inicial:* *' + fmtNum(lanceMin) + ' 🩸*\n👉 Cubra com *' + p + 'lance [valor ou %]*!');
+    if (comando === 'leilao' && sub === 'criar') {
+      if (!ehDonoOuBot(msg, remetente)) return responder('🔱 Apenas o Dono pode abrir leilões!');
+      if (LEILOES_ATIVOS.has(from)) return responder('⚠️ Já existe um leilão rodando neste grupo! Use *' + p + 'leilao encerrar* se quiser fechar.');
+
+      const lanceIni = parseValorAposta(args[1], 1e24) || 10000;
+      const tipoOuTitulo = args.slice(2).join(' ').trim();
+      const ehCategoria = ['titulo', 'pet', 'familiar', 'reliquia', 'reliquias', 'itens'].includes(tipoOuTitulo.toLowerCase());
+      const premio = escolherPremioLeilao(db, ehCategoria ? tipoOuTitulo : '', ehCategoria ? '' : tipoOuTitulo);
+
+      const duracaoMs = 90000; // 1 min 30s (com anti-snipe de +15s nos lances finais!)
+      const lObj = {
+        premio,
+        lanceAtual: lanceIni,
+        maiorLicitante: null,
+        expiraEm: Date.now() + duracaoMs,
+        timer: setTimeout(() => finalizarLeilao(sock, from), duracaoMs)
+      };
+      LEILOES_ATIVOS.set(from, lObj);
+
+      return responder(
+        '🔨 *LEILÃO OFICIAL ABERTO!*\n\n' +
+        '🎁 *Prêmio:* *' + premio.nome + '*\n' +
+        '💰 *Lance Inicial:* *' + fmtNum(lanceIni) + ' 🩸*\n' +
+        '⏱️ *Tempo:* 1 min 30s _(Anti-snipe +15s ativo)_\n\n' +
+        '👉 Dê seu lance com: *' + p + 'lance [valor ou %]*'
+      );
     }
 
-    if (comando === 'fecharleilao') {
-      if (!ehDonoOuBot(msg, remetente)) return responder('🔱 Apenas o Dono!');
-      if (!leilao?.ativo) return responder('ℹ️ Nenhum leilão ativo.');
-      leilao.ativo = false;
-      fs.writeFileSync(caminhoLeilao, JSON.stringify(leilao, null, 2));
-      if (!leilao.vencedor) return responder('🔨 Leilão encerrado sem lances.');
-      const db = lerDb();
-      if (db[leilao.vencedor]) {
-        if (!Array.isArray(db[leilao.vencedor].titulosObtidos)) db[leilao.vencedor].titulosObtidos = [];
-        db[leilao.vencedor].titulosObtidos.push(leilao.titulo);
-        db[leilao.vencedor].titulo = leilao.titulo;
-        salvarDb(db);
+    if (comando === 'leilao' && sub === 'encerrar') {
+      if (!ehDonoOuBot(msg, remetente)) return responder('🔱 Apenas o Dono pode encerrar manualmente!');
+      if (!LEILOES_ATIVOS.has(from)) return responder('ℹ️ Nenhum leilão ativo.');
+      return await finalizarLeilao(sock, from);
+    }
+
+    const l = LEILOES_ATIVOS.get(from);
+    if (comando === 'leilao' && !sub) {
+      if (!l) {
+        return responder(
+          '🔨 *Nenhum leilão ativo no momento.*\n\n' +
+          '🔱 *Opções do Dono para abrir:*\n' +
+          '• *' + p + 'leilao criar [valor]* _(Título único inédito)_\n' +
+          '• *' + p + 'leilao criar [valor] pet* _(Familiar raro/mítico)_\n' +
+          '• *' + p + 'leilao criar [valor] reliquia* _(Pacote de relíquias)_\n' +
+          '• *' + p + 'leilao criar [valor] Nome Custom*'
+        );
       }
-      return sock.sendMessage(from, { text: '🏆 *LEILÃO ENCERRADO!*\n👑 *Título:* *' + leilao.titulo + '*\n🎉 *Ganhador:* @' + leilao.vencedor.split('@')[0], mentions: [leilao.vencedor] }, { quoted: msg });
+      const segs = Math.max(1, Math.ceil((l.expiraEm - Date.now()) / 1000));
+      return responder(
+        '🔨 *LEILÃO EM ANDAMENTO*\n\n' +
+        '🎁 *Prêmio:* *' + l.premio.nome + '*\n' +
+        '💰 *Lance Atual:* *' + fmtNum(l.lanceAtual) + ' 🩸*\n' +
+        '👑 *Liderando:* ' + (l.maiorLicitante ? '@' + l.maiorLicitante.split('@')[0] : '_Ninguém ainda_') + '\n' +
+        '⏱️ *Restam:* *' + segs + 's*\n\n' +
+        '👉 Cubra com: *' + p + 'lance [valor]*'
+      );
     }
 
-    if (comando === 'leilao') {
-      if (!leilao?.ativo) return responder('🔨 Nenhum leilão ativo agora!');
+    if (comando === 'lance' || (comando === 'leilao' && sub === 'lance')) {
+      if (!l) return responder('ℹ️ Nenhum leilão ativo neste grupo.');
+      const valStr = comando === 'lance' ? args[0] : args[1];
+      const u = db[remetente];
+      const lance = parseValorAposta(valStr, u.sangue || 0);
+      if (!lance || lance <= l.lanceAtual) {
+        return responder('⚠️ Seu lance precisa ser maior que *' + fmtNum(l.lanceAtual) + ' 🩸*!');
+      }
+      if ((u.sangue || 0) < lance) {
+        return responder('🩸 Você não tem *' + fmtNum(lance) + ' 🩸* na carteira!');
+      }
+
+      l.lanceAtual = lance;
+      l.maiorLicitante = remetente;
+
+      // Anti-snipe: se faltar menos de 15s, prorroga +15s!
+      let extraSnipe = '';
+      if (l.expiraEm - Date.now() < 15000) {
+        clearTimeout(l.timer);
+        l.expiraEm = Date.now() + 15000;
+        l.timer = setTimeout(() => finalizarLeilao(sock, from), 15000);
+        extraSnipe = '\n⚡ *Anti-Snipe:* +15s adicionados!';
+      }
+
+      const segs = Math.max(1, Math.ceil((l.expiraEm - Date.now()) / 1000));
       return sock.sendMessage(from, {
-        text: '🔨 *LEILÃO ATIVO*\n👑 *Título:* *' + leilao.titulo + '*\n💰 *Lance atual:* *' + fmtNum(leilao.maiorLance) + ' 🩸*\n👉 Cubra com *' + p + 'lance [valor]*!',
-        mentions: leilao.vencedor ? [leilao.vencedor] : []
+        text:
+          '🔥 *NOVO LANCE NO LEILÃO!*\n' +
+          '👑 @' + remetente.split('@')[0] + ' cobriu com *' + fmtNum(lance) + ' 🩸*!\n' +
+          '🎁 *Item:* ' + l.premio.nome + ' | ⏱️ *Restam:* *' + segs + 's*' + extraSnipe,
+        mentions: [remetente]
       }, { quoted: msg });
     }
-
-    if (comando === 'lance') {
-      if (!leilao?.ativo) return responder('ℹ️ Nenhum leilão aberto.');
-      const db = lerDb();
-      const user = db[remetente];
-      if (!user) return responder('❌ Crie seu perfil primeiro!');
-      const valor = parseValorAposta(args[0], user.sangue || 0);
-      if (valor <= leilao.maiorLance) return responder('⚠️ Lance deve ser maior que *' + fmtNum(leilao.maiorLance) + ' 🩸*!');
-      if ((user.sangue || 0) < valor) return responder('🩸 Saldo insuficiente!');
-      if (leilao.vencedor && db[leilao.vencedor]) db[leilao.vencedor].sangue = (db[leilao.vencedor].sangue || 0) + leilao.maiorLance;
-      user.sangue -= valor;
-      leilao.maiorLance = valor;
-      leilao.vencedor = remetente;
-      salvarDb(db);
-      fs.writeFileSync(caminhoLeilao, JSON.stringify(leilao, null, 2));
-      return sock.sendMessage(from, { text: '🔨 *NOVO LANCE!* @' + remetente.split('@')[0] + ' cobriu com *' + fmtNum(valor) + ' 🩸*!', mentions: [remetente] }, { quoted: msg });
-    }
   }
+
   return false;
 }
 
