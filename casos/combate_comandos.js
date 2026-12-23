@@ -153,6 +153,11 @@ async function comandoCombateAnime({ sock, from, remetente, msg, comando, args, 
     if (alvo.hp === 0) {
       alvo.nocauteAte = Date.now() + 10 * 60000;
       extraTxt += '\n💀 *NOCAUTE FATAL (0 HP)!!* @' + alvoJid.split('@')[0] + ' ficou inconsciente por *10 minutos*!';
+      if ((alvo.bounty || 0) > 0) {
+        user.sangue = (user.sangue || 0) + alvo.bounty;
+        extraTxt += '\n☠️💰 *CAÇADOR DE RECOMPENSAS!* Você resgatou *+' + fmtNum(alvo.bounty) + ' 🩸* pela cabeça do alvo!';
+        alvo.bounty = 0;
+      }
     }
 
     salvarDb(db);

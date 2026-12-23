@@ -53,7 +53,8 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `⚔️ *4. COMBATE & HABILIDADES DE ANIME (225+):*\n` +
       `• *${p}vida* (HP 1.000 / Mana 100) | *${p}senzu*\n` +
       `• *${p}habilidades* (1 a 18) | *${p}comprarhab* | *${p}atacar*
-      • *${p}boss* | *${p}atacarboss* | *${p}duelopvp* (*${p}golpe*) | *${p}rankpvp*\n\n` +
+      • *${p}boss* | *${p}atacarboss* | *${p}duelopvp* (*${p}golpe*) | *${p}rankpvp*
+      • *${p}torneio* (*${p}entrartorneio*) | *${p}recompensa* | *${p}procurados*\n\n` +
       `🎰 *5. CASSINO & DUELOS PVP:*\n` +
       `• *${p}rr* | *${p}rrtudo* | *${p}slots* | *${p}apostar* | *${p}loteria* | *${p}masmorra* | *${p}bomba* | *${p}corrida*\n` +
       `• *${p}21* (*${p}pedir*/*${p}parar*) | *${p}minas* (*${p}cavar*/*${p}sacarminas*)\n` +
@@ -62,7 +63,7 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `• *${p}loja* | *${p}comprar* | *${p}equipar* | *${p}mochila* | *${p}forjar*\n` +
       `• *${p}cruz* | *${p}crucifixo* | *${p}libertar* | *${p}biblia* | *${p}tomo* | *${p}espelho*\n\n` +
       `🎮 *7. JOGOS & CORREIO ANÔNIMO:*\n` +
-      `• *${p}quiz* | *${p}rapido* | *${p}termo* | *${p}bandeira* | *${p}akinator*\n` +
+      `• *${p}quiz* | *${p}rapido* | *${p}desafio* (*${p}resp*) | *${p}termo* | *${p}bandeira* | *${p}akinator*\n` +
       `• *${p}duolingo* | *${p}duovoz* | *${p}velha* | *${p}forca* | *${p}impostor* | *${p}participar*\n` +
       `• *${p}casar* | *${p}aceitarcasamento* | *${p}casal* | *${p}divorcio*
       • *${p}correio* | *${p}vota* | *${p}morse* | *${p}lembrete*\n\n` +
