@@ -142,11 +142,32 @@ async function comandoTermoJogo({ sock, from, remetente, msg, comando, args, res
     }, { quoted: msg });
   }
 
-  // Esgotou tentativas
+  // Esgotou tentativas (mostra o tempo e paga prêmio parcial se acertou 1+ palavras no Dueto/Quarteto!)
   if (jogo.tentativas.length >= maxTent) {
     PARTIDAS_TERMO.delete(chave);
+    const segsFim = Math.max(1, Math.round((Date.now() - jogo.inicio) / 1000));
     const respCerta = jogo.alvos.map(a => a.palavra).join(' | ');
-    return responder('💀 *FIM DE JOGO NO ' + comando.toUpperCase() + '!*\n\n' + jogo.tentativas.join('\n') + '\n\n❌ *Palavra(s):* *' + respCerta + '*');
+    const qtdAcertadas = jogo.acertadas.filter(Boolean).length;
+
+    let txtParcial = '';
+    if (qtdAcertadas > 0 && qtdAlvos > 1) {
+      const premioParcial = qtdAcertadas * 1200;
+      try {
+        const dbP = './dados/usuarios.json';
+        const db = fs.existsSync(dbP) ? JSON.parse(fs.readFileSync(dbP, 'utf8')) : {};
+        const keyC = resolverCarteira(db, msg, remetente);
+        if (!db[keyC]) db[keyC] = { nome: msg.pushName || 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] };
+        db[keyC].sangue = (db[keyC].sangue || 0) + premioParcial;
+        fs.writeFileSync(dbP, JSON.stringify(db, null, 2));
+      } catch {}
+      txtParcial = '\n🎁 *Prêmio Parcial (' + qtdAcertadas + '/' + qtdAlvos + ' palavra(s)):* *+' + fmtNum(premioParcial) + ' 🩸*!';
+    }
+
+    return responder(
+      '💀 *FIM DE JOGO NO ' + comando.toUpperCase() + '!* _(⏱️ Tempo: ' + segsFim + 's)_\n\n' +
+      jogo.tentativas.join('\n') + '\n\n' +
+      '❌ *Palavra(s):* *' + respCerta + '*' + txtParcial
+    );
   }
 
   return responder(
