@@ -1,6 +1,4 @@
-const { comandoUtilAvancado } = require('./util_avancado');
-const { comandoFerramentasPro } = require('./ferramentas_pro');
-const { comandoUtilidadesExtras } = require('./utilidades_extras');
+const { comandoIneditosReais } = require('./ineditos_reais');
 const { comandoPescaSorteio } = require('./pesca_sorteio');
 const { comandoArtefatosSagrados } = require('./artefatos_sagrados');
 const { comandoMaldicaoBolao } = require('./maldicao_bolao');
@@ -201,10 +199,8 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   if (await comandoArtefatosSagrados({ sock, from, remetente: _remAS, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   const _remPS = msg.key.participant || msg.key.remoteJid || "";
   if (await comandoPescaSorteio({ sock, from, remetente: _remPS, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
-  const _remFP = msg.key.participant || msg.key.remoteJid || "";
-  if (await comandoUtilAvancado({ msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) return true;
-  if (await comandoFerramentasPro({ sock, from, remetente: _remFP, msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) return true;
-  if (await comandoUtilidadesExtras({ sock, from, msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) return true;
+  const _remIR = msg.key.participant || msg.key.remoteJid || "";
+  if (await comandoIneditosReais({ sock, from, remetente: _remIR, msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) return true;
   if (await comandoMenusCompletos({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder })) return true;
   if (await comandoDuelosPvp({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   if (await comandoCassinoPro({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
