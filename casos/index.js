@@ -1,3 +1,4 @@
+const { comandoPescaSorteio } = require('./pesca_sorteio');
 const { comandoArtefatosSagrados } = require('./artefatos_sagrados');
 const { comandoMaldicaoBolao } = require('./maldicao_bolao');
 const { comandoTaroVaquinha } = require('./taro_vaquinha');
@@ -169,6 +170,8 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   if (await comandoMaldicaoBolao({ sock, from, remetente: _remMB, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   const _remAS = msg.key.participant || msg.key.remoteJid || "";
   if (await comandoArtefatosSagrados({ sock, from, remetente: _remAS, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  const _remPS = msg.key.participant || msg.key.remoteJid || "";
+  if (await comandoPescaSorteio({ sock, from, remetente: _remPS, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   if (await comandoMenusCompletos({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder })) return true;
   if (await comandoDuelosPvp({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   if (await comandoCassinoPro({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;

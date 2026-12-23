@@ -39,7 +39,7 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `• *${p}ajuda* (Tutorial por blocos 1-4)\n` +
       `• *${p}menu2* | *${p}menuvip* 👑 | *${p}menuadm* | *${p}menudono*\n\n` +
       `🩸 *1. ECONOMIA & PROGRESSÃO:*\n` +
-      `• *${p}saldo* | *${p}extrato* | *${p}perfil* | *${p}rank* | *${p}diario* | *${p}roleta* (6h) | *${p}cacar*
+      `• *${p}saldo* | *${p}extrato* | *${p}perfil* | *${p}rank* | *${p}diario* | *${p}roleta* (6h) | *${p}cacar* | *${p}pescar*
       • *${p}cofre* (*${p}guardar*/*${p}sacarcofre*)\n` +
       `• *${p}profissao* (*${p}escolherprof*/*${p}trabalharprof*) | *${p}mercadonegro* (*${p}comprarsombrio*)
       • *${p}passe* (*${p}resgatarpasse*) | *${p}bau* | *${p}conquistas* | *${p}streak* | *${p}missoes* | *${p}resgatarmissoes*\n` +
@@ -66,7 +66,7 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `• *${p}loja* | *${p}comprar* | *${p}equipar* | *${p}mochila* | *${p}forjar*\n` +
       `• *${p}amaldicoar* | *${p}purificar* | *${p}cruz* | *${p}crucifixo* | *${p}terco* | *${p}tomo* | *${p}espelho* | *${p}libertar* | *${p}biblia* | *${p}tomo* | *${p}espelho*\n\n` +
       `🎮 *7. JOGOS & CORREIO ANÔNIMO:*\n` +
-      `• *${p}taro* | *${p}quiz* | *${p}rapido* | *${p}detetive* (*${p}acusar*) | *${p}desafio* (*${p}resp*) | *${p}termo* | *${p}bandeira* | *${p}akinator*\n` +
+      `• *${p}taro* | *${p}anagrama* (*${p}palavra*) | *${p}sorteio* (*${p}entrarsorteio*) | *${p}quiz* | *${p}rapido* | *${p}detetive* (*${p}acusar*) | *${p}desafio* (*${p}resp*) | *${p}termo* | *${p}bandeira* | *${p}akinator*\n` +
       `• *${p}duolingo* | *${p}duovoz* | *${p}velha* | *${p}forca* | *${p}impostor* | *${p}participar*\n` +
       `• *${p}casar* | *${p}aceitarcasamento* | *${p}casal* | *${p}divorcio*
       • *${p}correio* | *${p}vota* | *${p}morse* | *${p}lembrete*\n\n` +
