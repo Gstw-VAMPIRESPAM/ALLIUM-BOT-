@@ -60,7 +60,7 @@ async function comandoTermoJogo({ sock, from, remetente, msg, comando, args, res
       '\n' +
       '• *Acentos e cedilha são ignorados:* Digite sem acento (ex: *ORGAO*, *ACUDE*, *SABIA*) que o jogo valida automaticamente.\n' +
       '• *Plurais e verbos valem:* Flexões como *CASAS*, *CORRE* e *FALAM* são aceitas como palpites.\n' +
-      '• *Letras repetidas existem:* Uma letra pode aparecer 2x ou mais (ex: *ARARA*, *OSSOS*). Nunca descarte uma letra verde!\n\n' +
+      '• *Letras repetidas existem:* Uma letra pode aparecer 2x ou mais (ex: *ARARA*, *OSSOS*). Nunca descarte uma letra verde!\n• *Dicionário completo (10k+ palavras):* O banco inclui verbos conjugados, termos clássicos/antigos e até alguns nomes ou sobrenomes comuns de 5 letras.\n\n' +
       '💡 *DICAS DE ESTRATÉGIA:*\n' +
       '• Comece testando vogais e consoantes comuns sem repetir letras (ex: *' + p + 'termo REAIS* e depois *' + p + 'termo PUNHO*, ou *TERMO* + *DUCAL*).\n' +
       '• Travou em finais como *-AR, -ER, -OS*? Jogue uma palavra cheia de consoantes novas para eliminar várias opções de uma vez!\n\n' +
