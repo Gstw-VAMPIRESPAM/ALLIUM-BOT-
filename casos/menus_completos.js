@@ -39,7 +39,7 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `• *${p}ajuda* (Tutorial por blocos 1-4)\n` +
       `• *${p}menu2* | *${p}menuvip* 👑 | *${p}menuadm* | *${p}menudono*\n\n` +
       `🩸 *1. ECONOMIA & PROGRESSÃO:*\n` +
-      `• *${p}saldo* | *${p}perfil* | *${p}rank* | *${p}diario* | *${p}roleta* (6h) | *${p}cacar*
+      `• *${p}saldo* | *${p}extrato* | *${p}perfil* | *${p}rank* | *${p}diario* | *${p}roleta* (6h) | *${p}cacar*
       • *${p}cofre* (*${p}guardar*/*${p}sacarcofre*)\n` +
       `• *${p}profissao* (*${p}escolherprof*/*${p}trabalharprof*) | *${p}mercadonegro* (*${p}comprarsombrio*)
       • *${p}passe* (*${p}resgatarpasse*) | *${p}bau* | *${p}conquistas* | *${p}streak* | *${p}missoes* | *${p}resgatarmissoes*\n` +
@@ -59,12 +59,12 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       • *${p}boss* | *${p}atacarboss* | *${p}duelopvp* (*${p}golpe*) | *${p}rankpvp*
       • *${p}torneio* (*${p}entrartorneio*) | *${p}recompensa* | *${p}procurados*\n\n` +
       `🎰 *5. CASSINO & DUELOS PVP:*\n` +
-      `• *${p}rr* | *${p}rrtudo* | *${p}slots* | *${p}apostar* | *${p}loteria* | *${p}masmorra* | *${p}bomba* | *${p}corrida*\n` +
+      `• *${p}rr* | *${p}rrtudo* | *${p}slots* | *${p}apostar* | *${p}loteria* | *${p}bolao* (*${p}votarbolao*) | *${p}masmorra* | *${p}bomba* | *${p}corrida*\n` +
       `• *${p}21* (*${p}pedir*/*${p}parar*) | *${p}minas* (*${p}cavar*/*${p}sacarminas*)\n` +
       `• *${p}casada* (*${p}rolar*) | *${p}duelomoedas* (*${p}d10*)\n\n` +
       `🛡️ *6. LOJA & RELÍQUIAS:*\n` +
       `• *${p}loja* | *${p}comprar* | *${p}equipar* | *${p}mochila* | *${p}forjar*\n` +
-      `• *${p}cruz* | *${p}crucifixo* | *${p}libertar* | *${p}biblia* | *${p}tomo* | *${p}espelho*\n\n` +
+      `• *${p}amaldicoar* | *${p}purificar* | *${p}cruz* | *${p}crucifixo* | *${p}libertar* | *${p}biblia* | *${p}tomo* | *${p}espelho*\n\n` +
       `🎮 *7. JOGOS & CORREIO ANÔNIMO:*\n` +
       `• *${p}taro* | *${p}quiz* | *${p}rapido* | *${p}detetive* (*${p}acusar*) | *${p}desafio* (*${p}resp*) | *${p}termo* | *${p}bandeira* | *${p}akinator*\n` +
       `• *${p}duolingo* | *${p}duovoz* | *${p}velha* | *${p}forca* | *${p}impostor* | *${p}participar*\n` +

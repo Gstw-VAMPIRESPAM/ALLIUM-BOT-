@@ -16,7 +16,7 @@ function salvarAfk(dados) {
 async function verificarAfk(sock, msg, from, remetente, nomeUsuario) {
   const afkDb = lerAfk();
 
-  if (afkDb[remetente]) {
+  if (afkDb[remetente] && !msg?.key?.fromMe && (Date.now() - (afkDb[remetente].desde || 0) > 4000) && comando !== "afk") {
     const minsFora = Math.floor((Date.now() - afkDb[remetente].inicio) / 60000);
     delete afkDb[remetente];
     salvarAfk(afkDb);
