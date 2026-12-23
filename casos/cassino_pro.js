@@ -88,18 +88,27 @@ async function comandoCassinoPro({ sock, from, remetente, msg, comando, args, re
     }
   }
 
-  if (comando === 'buffsorte' || comando === 'buffjackpot') {
-    if (!ehDonoOuBot(msg, remetente)) return responder('🔱 *Comando exclusivo do Dono!*');
-    const mins = Math.min(180, Math.max(1, parseInt(args[0], 10) || 15));
-    const bonus = Math.min(40, Math.max(5, parseInt(args[1], 10) || 15));
+    if (comando === 'buffsorte' || comando === 'buffjackpot') {
+    if (!ehDonoOuBot(msg, remetente)) return responder('🔱 Comando exclusivo do Dono!');
+    const mins = Math.max(1, Math.min(180, parseInt(args[0], 10) || 10));
+    const pct = Math.max(1, Math.min(100, parseInt(String(args[1] || '25').replace('%', ''), 10) || 25));
+    const durMs = mins * 60000;
+
     if (comando === 'buffsorte') {
-      BUFFS_GLOBAIS.sorteAte = Date.now() + mins * 60000;
-      BUFFS_GLOBAIS.sorteBonus = bonus;
-      return responder('🍀 *EVENTO GLOBAL DE SORTE!* *+' + bonus + '%* por *' + mins + ' min*!');
+      BUFFS_GLOBAIS.sorte = { pct, expira: Date.now() + durMs };
+      if (global._tmBuffSorte) clearTimeout(global._tmBuffSorte);
+      global._tmBuffSorte = setTimeout(() => {
+        sock.sendMessage(from, { text: '⏰🍀 *O Evento Global de Sorte (+' + pct + '%) encerrou!*' }).catch(() => {});
+      }, durMs);
+      return responder('🍀 *EVENTO GLOBAL DE SORTE!* +' + pct + '% por ' + mins + ' min!');
     }
-    BUFFS_GLOBAIS.jackpotAte = Date.now() + mins * 60000;
-    BUFFS_GLOBAIS.jackpotBonus = bonus;
-    return responder('🎰 *EVENTO GLOBAL DE JACKPOT!* *+' + bonus + '%* por *' + mins + ' min*!');
+
+    BUFFS_GLOBAIS.jackpot = { pct, expira: Date.now() + durMs };
+    if (global._tmBuffJackpot) clearTimeout(global._tmBuffJackpot);
+    global._tmBuffJackpot = setTimeout(() => {
+      sock.sendMessage(from, { text: '⏰🎰 *O Evento Global de Jackpot (+' + pct + '%) encerrou!*' }).catch(() => {});
+    }, durMs);
+    return responder('🎰 *EVENTO GLOBAL DE JACKPOT!* +' + pct + '% por ' + mins + ' min!');
   }
 
   if (comando === 'apostar') {
