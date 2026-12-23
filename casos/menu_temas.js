@@ -4,7 +4,7 @@ function getTemasMenu2(p) {
       titulo: '🩸 1. ECONOMIA, COFRE & PROGRESSÃO',
       alias: ['economia', '1'],
       itens:
-        `• *${p}saldo* | *${p}extrato* | *${p}perfil* | *${p}rank*\n` +
+        `• *${p}saldo* | *${p}extrato* | *${p}perfil* | *${p}card* _(Cartão PNG)_ | *${p}rank*\n` +
         `• *${p}diario* | *${p}streak* | *${p}roleta* _(6h)_ | *${p}taro* _(2h)_\n` +
         `• *${p}cacar* | *${p}pescar* | *${p}bau* | *${p}passe* | *${p}resgatarpasse*\n` +
         `• *${p}conquistas* | *${p}missoes* | *${p}resgatarmissoes* | *${p}resgatarcodigo*\n` +
@@ -85,11 +85,11 @@ function getTemasMenu2(p) {
       titulo: '🎧 8. MÍDIA, DOWNLOADS & UTILITÁRIOS',
       alias: ['midia', 'downloads', 'util', '8'],
       itens:
-        `• *${p}play [música]* | *${p}capa* | *${p}vinil*\n` +
+        `• *${p}play [música]* | *${p}spotify [música/link]* | *${p}capa* | *${p}vinil*\n` +
         `• *${p}tt [link]* | *${p}ig [link]* | *${p}yt [link]*\n` +
         `• *${p}s* _(Figurinha)_ | *${p}figtexto* | *${p}meme* | *${p}analisarfig*\n` +
         `• *${p}catbox* | *${p}compactar* | *${p}qr [texto]* | *${p}encurtar [link]*\n` +
-        `• *${p}toimg* _(Figurinha -> Foto)_ | *${p}cronometro [seg]* | *${p}calc* | *${p}traduzir*
+        `• *${p}toimg* _(Figurinha -> Foto)_ | *${p}enquete Pergunta | Op1 | Op2* | *${p}cronometro [seg]* | *${p}calc* | *${p}traduzir*
         ` + `• *${p}resumir* | *${p}corrigir* | *${p}gerarsenha* | *${p}afk* | *${p}lembrete*`
     },
     '9': {
