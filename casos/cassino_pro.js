@@ -5,30 +5,6 @@ const { fmtNum, parseValorAposta, BUFFS_GLOBAIS, getBonusAtivos, ehDonoOuBot } =
 const { comandoRoletaPro } = require('./roleta_pro');
 const caminhoDb = './dados/usuarios.json';
 
-function registrarResultadoJogo(user, { venceu, jackpot }) {
-  user.totalApostas = (user.totalApostas || 0) + 1;
-
-  if (!venceu) {
-    user.vitoriasSeguidas = 0;
-    user.jackpotsSeguidos = 0;
-    user.derrotasSeguidas = (user.derrotasSeguidas || 0) + 1;
-    if (user.derrotasSeguidas > (user.maxDerrotasSeguidas || 0)) user.maxDerrotasSeguidas = user.derrotasSeguidas;
-    return;
-  }
-
-  user.derrotasSeguidas = 0;
-
-  if (jackpot) {
-    user.vitoriasSeguidas = 0;
-    user.jackpotsSeguidos = (user.jackpotsSeguidos || 0) + 1;
-    user.totalJackpots = (user.totalJackpots || 0) + 1;
-    if (user.jackpotsSeguidos > (user.maxJackpotsSeguidos || 0)) user.maxJackpotsSeguidos = user.jackpotsSeguidos;
-  } else {
-    user.jackpotsSeguidos = 0;
-    user.vitoriasSeguidas = (user.vitoriasSeguidas || 0) + 1;
-    if (user.vitoriasSeguidas > (user.maxVitoriasSeguidas || 0)) user.maxVitoriasSeguidas = user.vitoriasSeguidas;
-  }
-}
 
 function rodapeStats(user) {
   return '\n📊 *SEQUÊNCIA ATUAL:*' +
@@ -41,6 +17,34 @@ function rodapeStats(user) {
 function lerDb() { return fs.existsSync(caminhoDb) ? JSON.parse(fs.readFileSync(caminhoDb)) : {}; }
 function salvarDb(db) { fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2)); }
 
+
+function registrarResultadoJogo(user, { venceu, jackpot }) {
+  user.totalApostas = Number(user.totalApostas || 0) + 1;
+  if (!venceu) {
+    user.vitoriasSeguidas = 0;
+    user.jackpotsSeguidos = 0;
+    user.derrotasSeguidas = Number(user.derrotasSeguidas || 0) + 1;
+    if (user.derrotasSeguidas > Number(user.maxDerrotasSeguidas || 0)) {
+      user.maxDerrotasSeguidas = user.derrotasSeguidas;
+    }
+    return;
+  }
+  user.derrotasSeguidas = 0;
+  if (jackpot) {
+    user.vitoriasSeguidas = 0;
+    user.jackpotsSeguidos = Number(user.jackpotsSeguidos || 0) + 1;
+    user.totalJackpots = Number(user.totalJackpots || 0) + 1;
+    if (user.jackpotsSeguidos > Number(user.maxJackpotsSeguidos || 0)) {
+      user.maxJackpotsSeguidos = user.jackpotsSeguidos;
+    }
+  } else {
+    user.jackpotsSeguidos = 0;
+    user.vitoriasSeguidas = Number(user.vitoriasSeguidas || 0) + 1;
+    if (user.vitoriasSeguidas > Number(user.maxVitoriasSeguidas || 0)) {
+      user.maxVitoriasSeguidas = user.vitoriasSeguidas;
+    }
+  }
+}
 
 async function comandoCassinoPro({ sock, from, remetente, msg, comando, args, responder }) {
   if (await comandoRoletaPro({ from, remetente, msg, comando, args, responder })) return true;
