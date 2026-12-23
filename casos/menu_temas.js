@@ -90,7 +90,8 @@ function getTemasMenu2(p) {
         `• *${p}s* _(Figurinha)_ | *${p}figtexto* | *${p}meme* | *${p}analisarfig*\n` +
         `• *${p}catbox* | *${p}compactar* | *${p}qr [texto]* | *${p}encurtar [link]*\n` +
         `• *${p}tts [texto]* _(Áudio Voz)_ | *${p}calc [conta]* | *${p}traduzir [idioma] [texto]*
-        ` + `• *${p}gerarsenha* | *${p}cronometro [seg]* | *${p}afk* | *${p}lembrete*`
+        ` + `• *${p}resumir* | *${p}corrigir* | *${p}gerarsenha* | *${p}cronometro [seg]*
+        ` + `• *${p}afk* | *${p}lembrete*`
     },
     '9': {
       titulo: '🔎 9. CONSULTAS, CLIMA, LIVROS & IA',
@@ -100,7 +101,7 @@ function getTemasMenu2(p) {
         `• *${p}previsao [bairro/cidade]* | *${p}amanha [bairro/cidade]*\n` +
         `• *${p}livro [nome]* _(PDF completo)_ | *${p}letra [música]*\n` +
         `• *${p}dicionario [palavra]* | *${p}feriados [ano]* | *${p}brawl [tag]* | *${p}roblox [user]*
-        ` + `• *${p}wiki* | *${p}cep* | *${p}cotacao*`
+        ` + `• *${p}moeda [val] [DE] [PARA]* | *${p}ip [ip]* | *${p}wiki* | *${p}cep* | *${p}cotacao*`
     }
   };
 }

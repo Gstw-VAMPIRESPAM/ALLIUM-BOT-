@@ -1,3 +1,4 @@
+const { comandoUtilAvancado } = require('./util_avancado');
 const { comandoFerramentasPro } = require('./ferramentas_pro');
 const { comandoUtilidadesExtras } = require('./utilidades_extras');
 const { comandoPescaSorteio } = require('./pesca_sorteio');
@@ -202,6 +203,7 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   const _remPS = msg.key.participant || msg.key.remoteJid || "";
   if (await comandoPescaSorteio({ sock, from, remetente: _remPS, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   const _remFP = msg.key.participant || msg.key.remoteJid || "";
+  if (await comandoUtilAvancado({ msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) return true;
   if (await comandoFerramentasPro({ sock, from, remetente: _remFP, msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) return true;
   if (await comandoUtilidadesExtras({ sock, from, msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) return true;
   if (await comandoMenusCompletos({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder })) return true;
