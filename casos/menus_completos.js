@@ -40,9 +40,9 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `• *${p}menu2* | *${p}menuvip* 👑 | *${p}menuadm* | *${p}menudono*\n\n` +
       `🩸 *1. ECONOMIA & PROGRESSÃO:*\n` +
       `• *${p}saldo* | *${p}perfil* | *${p}rank* | *${p}diario* | *${p}cacar*\n` +
-      `• *${p}bau* | *${p}missoes* | *${p}resgatarmissoes*\n` +
+      `• *${p}bau* | *${p}streak* | *${p}missoes* | *${p}resgatarmissoes*\n` +
       `• *${p}resgatarcodigo* | *${p}xpchat* | *${p}afk*\n` +
-      `• *${p}doar* | *${p}roubar* | *${p}assaltar* | *${p}investir* | *${p}resgatar*\n\n` +
+      `• *${p}doar* | *${p}roubar* | *${p}assaltar* | *${p}assaltobanco* (*${p}entrarassalto*) | *${p}drop* (*${p}pegar*) | *${p}investir* | *${p}resgatar*\n\n` +
       `🏰 *2. CLÃS, BOLSA & LEILÃO:*\n` +
       `• *${p}cla* | *${p}cla criar* | *${p}cla entrar* | *${p}cla doar* | *${p}rankcla* | *${p}guerra*\n` +
       `• *${p}bolsa* | *${p}compraracao* | *${p}venderacao* | *${p}leilao* | *${p}lance*\n\n` +
