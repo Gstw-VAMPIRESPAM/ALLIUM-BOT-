@@ -2,6 +2,39 @@ const fs = require('fs');
 const crypto = require('crypto');
 const config = require('../config');
 const { fmtNum } = require('./parser_apostas');
+const { execFile } = require('child_process');
+let _idxDetKey = 0;
+
+function gerarCasoDetetiveIA() {
+  return new Promise((resolve) => {
+    const keys = (process.env.GEMINI_API_KEYS || process.env.GEMINI_API_KEY || process.env.API_KEY || '')
+      .split(',').map(k => k.trim()).filter(Boolean);
+    if (!keys.length) return resolve(null);
+
+    const prompt =
+      'Crie um enigma policial curto (máx 6 linhas) de mistério vampírico/gótico com exatamente 4 suspeitos numerados (*1. Nome:*, *2. Nome:*, *3. Nome:*, *4. Nome:*), onde APENAS UM entra em contradição lógica clara com a cena do crime. ' +
+      'Responda EXATAMENTE neste formato JSON puro sem markdown: {"enigma":"texto com os 4 suspeitos","culpado":"1","motivo":"explicação curta de 1 linha"}';
+
+    const proto = 'https:' + '//';
+    const key = keys[_idxDetKey++ % keys.length];
+    const url = proto + 'generativelanguage.googleapis.' + 'com/v1beta/models/gemini-2.5-flash:generateContent?key=' + key;
+    const payload = JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] });
+
+    execFile('curl', ['-4', '-s', '-k', '--max-time', '10', '-H', 'Content-Type: application/json', '-X', 'POST', '-d', payload, url], { timeout: 12000 }, (err, stdout) => {
+      if (err) return resolve(null);
+      try {
+        const j = JSON.parse(String(stdout || '{}'));
+        const txt = (j?.candidates?.[0]?.content?.parts?.[0]?.text || '').replace(/```json|```/g, '').trim();
+        const obj = JSON.parse(txt);
+        if (obj?.enigma && ['1', '2', '3', '4'].includes(String(obj.culpado)) && obj?.motivo) {
+          return resolve({ enigma: obj.enigma, culpado: String(obj.culpado), motivo: obj.motivo });
+        }
+      } catch {}
+      resolve(null);
+    });
+  });
+}
+
 const caminhoDb = './dados/usuarios.json';
 
 function lerDb() { return fs.existsSync(caminhoDb) ? JSON.parse(fs.readFileSync(caminhoDb)) : {}; }
@@ -89,7 +122,7 @@ async function comandoPasseDetetive({ sock, from, remetente, msg, comando, args,
   // 2. MISTÉRIO DO DETETIVE (*detetive | *acusar [1-4])
   if (comando === 'detetive' || comando === 'acusar') {
     if (comando === 'detetive') {
-      const c = CASOS_DETETIVE[crypto.randomInt(0, CASOS_DETETIVE.length)];
+      const c = (await gerarCasoDetetiveIA()) || CASOS_DETETIVE[crypto.randomInt(0, CASOS_DETETIVE.length)];
       DETETIVES_ATIVOS.set(from, { ...c, expira: Date.now() + 30000 });
       return responder('🕵️‍♂️🔍 *CASO DE INVESTIGAÇÃO (30s)!*\n\n' + c.enigma + '\n\n👉 Quem é o culpado? Responda com *' + p + 'acusar [1 a 4]*!');
     }
