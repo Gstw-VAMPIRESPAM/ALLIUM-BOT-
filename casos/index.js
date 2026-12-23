@@ -117,8 +117,7 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
       const _cfgBr = fs.existsSync('./dados/config_bot.json') ? JSON.parse(fs.readFileSync('./dados/config_bot.json', 'utf8')) : {};
       const _brOff = _cfgBr?.grupos?.[from]?.brincadeiras === false || _cfgBr?.brincadeiras === false;
       if (_brOff) {
-        return responder('🚫 *O modo Brincadeiras & Sangue está desativado neste grupo!*
-👉 Um admin pode ativar com *' + config.prefixo + 'brincadeiras on*.');
+        return responder('🚫 *O modo Brincadeiras & Sangue está desativado neste grupo!*\n👉 Um admin pode ativar com *' + config.prefixo + 'brincadeiras on*.');
       }
     } catch {}
   }
