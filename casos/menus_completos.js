@@ -64,7 +64,7 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `• *${p}casada* (*${p}rolar*) | *${p}duelomoedas* (*${p}d10*)\n\n` +
       `🛡️ *6. LOJA & RELÍQUIAS:*\n` +
       `• *${p}loja* | *${p}comprar* | *${p}equipar* | *${p}mochila* | *${p}forjar*\n` +
-      `• *${p}amaldicoar* | *${p}purificar* | *${p}cruz* | *${p}crucifixo* | *${p}libertar* | *${p}biblia* | *${p}tomo* | *${p}espelho*\n\n` +
+      `• *${p}amaldicoar* | *${p}purificar* | *${p}cruz* | *${p}crucifixo* | *${p}terco* | *${p}tomo* | *${p}espelho* | *${p}libertar* | *${p}biblia* | *${p}tomo* | *${p}espelho*\n\n` +
       `🎮 *7. JOGOS & CORREIO ANÔNIMO:*\n` +
       `• *${p}taro* | *${p}quiz* | *${p}rapido* | *${p}detetive* (*${p}acusar*) | *${p}desafio* (*${p}resp*) | *${p}termo* | *${p}bandeira* | *${p}akinator*\n` +
       `• *${p}duolingo* | *${p}duovoz* | *${p}velha* | *${p}forca* | *${p}impostor* | *${p}participar*\n` +
