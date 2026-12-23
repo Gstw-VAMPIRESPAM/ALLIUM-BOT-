@@ -1,3 +1,4 @@
+const { comandoFerramentasPro } = require('./ferramentas_pro');
 const { comandoUtilidadesExtras } = require('./utilidades_extras');
 const { comandoPescaSorteio } = require('./pesca_sorteio');
 const { comandoArtefatosSagrados } = require('./artefatos_sagrados');
@@ -94,6 +95,33 @@ const cmdsVip = ['ia', 'grok', 'gemini', 'perguntar', 'ver', 'analisar', 'lerimg
 
 async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, responder, reagir) {
   
+    const _cmdsSangueBrinc = [
+    'perfil','saldo','sangue','extrato','patrimonio','rank','top','diario','daily','streak','presenca','roleta','taro','oraculo',
+    'cacar','caçar','pescar','pesca','bau','passe','resgatarpasse','conquistas','medalhas','missoes','resgatarmissoes','resgatarcodigo',
+    'profissao','escolherprof','trabalharprof','cofre','guardar','sacarcofre','investir','resgatar','doar','transferir','vaquinha','contribuir','sacarvaquinha',
+    'emprestar','aceitaremprestimo','pagaremprestimo','dividas','roubar','assaltar','saquear','assaltobanco','entrarassalto',
+    'bolsa','compraracao','venderacao','leilao','lance','cla','rankcla','guerra','sabotar','territorios','dominar','coletarterritorio',
+    'listapets','caixapet','pet','equiparpet','evoluirpet','desbloquearslot','coletarpet','luacheiapet','urubudopix',
+    'vida','hp','meustatus','senzu','curar','habilidades','habs','comprarhab','atacar','usarhab','boss','atacarboss',
+    'duelopvp','aceitarpvp','golpe','rankpvp','torneio','entrartorneio','recompensa','procurados',
+    'apostar','rr','roletarussa','rrtudo','slots','cassino','cniquel','loteria','21','blackjack','pedir','parar',
+    'minas','cavar','sacarminas','masmorra','bomba','corrida','bolao','votarbolao','encerrarbolao','casada','rolar','duelomoedas','d10',
+    'loja','mercado','comprar','equipar','mochila','forjar','mercadonegro','comprarsombrio',
+    'cruz','crucifixo','terco','espelho','tomo','libertar','amaldicoar','purificar','biblia',
+    'termo','dueto','quarteto','termoajuda','quiz','rapido','detetive','acusar','anagrama','palavra','desafio','resp',
+    'casar','aceitarcasamento','casal','divorcio','sorteio','entrarsorteio','drop','pegar'
+  ];
+  if (from.endsWith('@g.us') && _cmdsSangueBrinc.includes(comando)) {
+    try {
+      const _cfgBr = fs.existsSync('./dados/config_bot.json') ? JSON.parse(fs.readFileSync('./dados/config_bot.json', 'utf8')) : {};
+      const _brOff = _cfgBr?.grupos?.[from]?.brincadeiras === false || _cfgBr?.brincadeiras === false;
+      if (_brOff) {
+        return responder('🚫 *O modo Brincadeiras & Sangue está desativado neste grupo!*
+👉 Um admin pode ativar com *' + config.prefixo + 'brincadeiras on*.');
+      }
+    } catch {}
+  }
+
   const _jogosBloqueadosSelo = [
     'caçar','cacar','trabalhar','apostar','roubar','assaltar','saquear',
     'slots','cassino','cniquel','roletarussa','rr','tudoonada','blackjack','21',
@@ -173,6 +201,8 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   if (await comandoArtefatosSagrados({ sock, from, remetente: _remAS, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   const _remPS = msg.key.participant || msg.key.remoteJid || "";
   if (await comandoPescaSorteio({ sock, from, remetente: _remPS, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  const _remFP = msg.key.participant || msg.key.remoteJid || "";
+  if (await comandoFerramentasPro({ sock, from, remetente: _remFP, msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) return true;
   if (await comandoUtilidadesExtras({ sock, from, msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) return true;
   if (await comandoMenusCompletos({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder })) return true;
   if (await comandoDuelosPvp({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
