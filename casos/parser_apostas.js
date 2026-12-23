@@ -51,10 +51,31 @@ function parseValorAposta(raw, saldo) {
 }
 
 function ehDonoOuBot(msg, remetente) {
-  if (msg?.key?.fromMe) return true;
-  const num = (remetente || '').replace(/\D/g, '');
-  const dono = (config.numeroDono || config.dono || '').replace(/\D/g, '');
-  return Boolean(dono && num && (num === dono || num.endsWith(dono) || dono.endsWith(num)));
+  if (msg?.key?.fromMe === true) return true;
+  const numDono = String(config.numeroDono || '').replace(/\D/g, '');
+  const candidatos = [
+    remetente,
+    msg?.key?.participant,
+    msg?.key?.participantPn,
+    msg?.key?.senderPn,
+    msg?.key?.remoteJid
+  ].map(x => String(x || '').split('@')[0].split(':')[0].replace(/\D/g, '')).filter(Boolean);
+
+  if (numDono && candidatos.some(n => n === numDono || n.endsWith(numDono) || numDono.endsWith(n))) {
+    try {
+      const lid = String(msg?.key?.participant || msg?.key?.remoteJid || '');
+      if (lid.endsWith('@lid')) fs.writeFileSync('./dados/dono_lid.txt', lid.split(':')[0]);
+    } catch {}
+    return true;
+  }
+  try {
+    if (fs.existsSync('./dados/dono_lid.txt')) {
+      const salvo = fs.readFileSync('./dados/dono_lid.txt', 'utf8').trim();
+      const atual = String(msg?.key?.participant || msg?.key?.remoteJid || '').split(':')[0];
+      if (salvo && atual === salvo) return true;
+    }
+  } catch {}
+  return false;
 }
 
 function getBonusAtivos() {

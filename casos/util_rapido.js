@@ -63,13 +63,15 @@ async function comandoUtilRapido({ sock, from, msg, comando, consulta, responder
       try {
         const fsQ = require('fs');
         const dbP = './dados/usuarios.json';
-        const remQ = msg?.key?.participant || msg?.key?.remoteJid || from;
+        const rawRemQ = msg?.key?.participant || msg?.key?.remoteJid || from;
+      const pnQ = String(msg?.key?.participantPn || msg?.key?.senderPn || '').replace(/\D/g, '');
+      const remQ = pnQ ? pnQ + '@s.whatsapp.net' : rawRemQ;
         if (fsQ.existsSync(dbP)) {
           const dbQ = JSON.parse(fsQ.readFileSync(dbP, 'utf8'));
           if (dbQ[remQ]) {
-            dbQ[remQ].sangue = (dbQ[remQ].sangue || 0) + premioQ;
+            dbQ[kCart].sangue = (dbQ[kCart].sangue || 0) + premioQ;
             fsQ.writeFileSync(dbP, JSON.stringify(dbQ, null, 2));
-            txtSaldoQ = '\n🩸 *Recompensa:* +' + premioQ + ' 🩸 (Saldo: *' + dbQ[remQ].sangue.toLocaleString('pt-BR') + ' 🩸*)';
+            txtSaldoQ = '\n🩸 *Recompensa:* +' + premioQ + ' 🩸 (Saldo: *' + dbQ[kCart].sangue.toLocaleString('pt-BR') + ' 🩸*)';
           }
         }
       } catch {}
@@ -157,16 +159,17 @@ async function comandoUtilRapido({ sock, from, msg, comando, consulta, responder
 
       clearTimeout(qAtual.timer);
       QUIZ_ATIVOS.delete(from);
-      const premio = Math.floor(Math.random() * 501) + 500;
+      const premio = Math.floor(Math.random() * 901) + 600;
       const remQ = msg?.key?.participant || msg?.key?.remoteJid || from;
       let saldoTxt = '';
       try {
         const dbP = './dados/usuarios.json';
         const dbQ = fs.existsSync(dbP) ? JSON.parse(fs.readFileSync(dbP, 'utf8')) : {};
-        if (!dbQ[remQ]) dbQ[remQ] = { nome: msg?.pushName || 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] };
-        dbQ[remQ].sangue = (dbQ[remQ].sangue || 0) + premio;
+        const kCart = dbQ[remQ] ? remQ : (dbQ[rawRemQ] ? rawRemQ : remQ);
+        if (!dbQ[kCart]) dbQ[kCart] = { nome: msg?.pushName || 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] };
+        dbQ[kCart].sangue = (dbQ[kCart].sangue || 0) + premio;
         fs.writeFileSync(dbP, JSON.stringify(dbQ, null, 2));
-        saldoTxt = '\n🩸 *Recompensa:* *+' + premio.toLocaleString('pt-BR') + ' 🩸* (Saldo: *' + dbQ[remQ].sangue.toLocaleString('pt-BR') + ' 🩸*)';
+        saldoTxt = '\n🩸 *Recompensa:* *+' + premio.toLocaleString('pt-BR') + ' 🩸* (Saldo: *' + dbQ[kCart].sangue.toLocaleString('pt-BR') + ' 🩸*)';
       } catch {}
 
       return responder('✅ *RESPOSTA CERTA!* (' + qAtual.resposta + ' — *' + qAtual.textoCorreto + '*) 🎉' + saldoTxt);
@@ -187,27 +190,27 @@ async function comandoUtilRapido({ sock, from, msg, comando, consulta, responder
     const timer = setTimeout(() => {
       if (QUIZ_ATIVOS.has(from)) {
         QUIZ_ATIVOS.delete(from);
-        sock.sendMessage(from, { text: '⏰ *TEMPO ESGOTADO (10s)!* Ninguém acertou a tempo. A resposta era: *' + letras[item.r] + ') ' + item.o[item.r] + '*' }).catch(() => {});
+        sock.sendMessage(from, { text: '⏰ *TEMPO ESGOTADO (20s)!* Ninguém acertou a tempo. A resposta era: *' + letras[item.r] + ') ' + item.o[item.r] + '*' }).catch(() => {});
       }
-    }, 10000);
+    }, 20000);
 
     QUIZ_ATIVOS.set(from, {
       correta: item.r,
       resposta: letras[item.r],
       textoCorreto: item.o[item.r],
-      expira: Date.now() + 10000,
+      expira: Date.now() + 20000,
       timer
     });
 
     return responder(
-      '🧠 *QUIZ RELÂMPAGO (⏱️ 10 SEGUNDOS!)*\n\n' +
+      '🧠 *QUIZ RELÂMPAGO (⏱️ 20 SEGUNDOS!)*\n\n' +
       '❓ *' + item.p + '*\n\n' +
       item.o.map((op, i) => '*' + letras[i] + ')* ' + op).join('\n') + '\n\n' +
-      '⚡ _Responda *A*, *B*, *C* ou *D* antes que os 10s acabem!_'
+      '⚡ _Responda *A*, *B*, *C* ou *D* antes que os 20s acabem!_'
     );
   }
 
   return false;
 }
 
-module.exports = { comandoUtilRapido };
+module.exports = { comandoUtilRapido, QUIZ_ATIVOS };

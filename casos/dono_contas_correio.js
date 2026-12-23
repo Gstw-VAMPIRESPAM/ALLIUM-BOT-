@@ -1,14 +1,8 @@
 const fs = require('fs');
 const config = require('../config');
-const { fmtNum } = require('./parser_apostas');
+const { fmtNum, ehDonoOuBot } = require('./parser_apostas');
 const caminhoDb = './dados/usuarios.json';
 
-function somenteDonoOuBot(msg, remetente) {
-  if (msg?.key?.fromMe === true) return true;
-  const numRem = (remetente || '').split('@')[0].split(':')[0].replace(/\D/g, '');
-  const numDono = String(config.numeroDono || '').replace(/\D/g, '');
-  return Boolean(numRem && numDono && (numRem === numDono || numRem.endsWith(numDono) || numDono.endsWith(numRem)));
-}
 
 async function comandoContasCorreio({ sock, from, remetente, msg, comando, args, texto, responder, reagir }) {
   const p = config.prefixo;
@@ -16,8 +10,46 @@ async function comandoContasCorreio({ sock, from, remetente, msg, comando, args,
   // ==========================================================
   // 1. *contas / *saldos — Lista @ de todos com sangue (Dono/Bot)
   // ==========================================================
+  if (comando === 'meuip') {
+    if (!ehDonoOuBot(msg, remetente)) return responder('🔱 Comando exclusivo do Dono!');
+    try {
+      const ip = require('child_process').execFileSync('curl', ['-4', '-s', '--max-time', '8', 'https://ipify.org'], { encoding: 'utf8' }).trim();
+      return responder('🌐 *IP Externo Atual do Bot:* `' + ip + '`');
+    } catch { return responder('❌ Não consegui verificar o IP agora.'); }
+  }
+
+    if (comando === 'brawlkey' || comando === 'chavebrawl') {
+    if (!ehDonoOuBot(msg, remetente)) return responder('🔱 Comando exclusivo do Dono!');
+    const rawK = (msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || '').trim();
+    const nova = rawK.replace(/^\S+\s+/, '').replace(/\s+/g, '').trim();
+    if (!nova || nova.split('.').length !== 3) {
+      return responder('⚠️ *Token incompleto!* Copie o token inteiro da Supercell (ele tem 3 partes separadas por pontos) e envie:\n*' + p + 'brawlkey SEU_TOKEN_COMPLETO*');
+    }
+    process.env.BRAWL_API_KEY = nova;
+    let env = fs.existsSync('.env') ? fs.readFileSync('.env', 'utf8') : '';
+    if (/^BRAWL_API_KEY=/m.test(env)) env = env.replace(/^BRAWL_API_KEY=.*/m, 'BRAWL_API_KEY=' + nova);
+    else env += '\nBRAWL_API_KEY=' + nova + '\n';
+    fs.writeFileSync('.env', env);
+    return responder('✅ *Chave completa da Supercell salva (' + nova.length + ' caracteres)!*');
+  }
+
+  if (comando === 'setdono') {
+    const lidAtual = String(msg?.key?.participant || msg?.key?.remoteJid || '').split(':')[0];
+    fs.writeFileSync('./dados/dono_lid_pend.txt', lidAtual);
+    return responder('🔱 *LID capturado:* `' + lidAtual + '`\n👉 Agora envie *' + p + 'confirmardono* pelo número do Bot para vincular esse ID como Dono permanente!');
+  }
+
+  if (comando === 'confirmardono') {
+    if (msg?.key?.fromMe !== true) return responder('⚠️ Envie *' + p + 'confirmardono* a partir do próprio número do Bot!');
+    if (!fs.existsSync('./dados/dono_lid_pend.txt')) return responder('ℹ️ Primeiro envie *' + p + 'setdono* pelo seu número pessoal.');
+    const pend = fs.readFileSync('./dados/dono_lid_pend.txt', 'utf8').trim();
+    fs.writeFileSync('./dados/dono_lid.txt', pend);
+    fs.unlinkSync('./dados/dono_lid_pend.txt');
+    return responder('✅ *Dono vinculado com sucesso!* Seu número pessoal (`' + pend + '`) agora tem 100% dos poderes de Dono!');
+  }
+
   if (comando === 'contas' || comando === 'saldos' || comando === 'listarsangue') {
-    if (!somenteDonoOuBot(msg, remetente)) {
+    if (!ehDonoOuBot(msg, remetente)) {
       return responder('🔱 *Acesso Negado!* Comando exclusivo do Dono e do Bot.');
     }
     if (!fs.existsSync(caminhoDb)) return responder('📭 Nenhum usuário registrado ainda.');

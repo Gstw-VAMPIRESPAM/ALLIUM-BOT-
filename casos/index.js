@@ -1,3 +1,4 @@
+const { comandoTermoJogo } = require('./termo_jogo');
 const { comandoCombateAnime } = require('./combate_comandos');
 const { syncStatusCombate, lerDb, salvarDb } = require('./habilidades_anime');
 const { comandoAlliumHelper } = require('./allium_helper');
@@ -130,6 +131,9 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
       }
     }
   } catch {}
+  const _remTB = msg.key.participant || msg.key.remoteJid || "";
+  if (await comandoUtilRapido({ sock, from, msg, comando, responder, reagir })) return true;
+  if (await comandoTermoJogo({ sock, from, remetente: _remTB, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   if (await comandoMenusCompletos({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder })) return true;
   if (await comandoDuelosPvp({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   if (await comandoCassinoPro({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
@@ -143,8 +147,7 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   if (await comandoBrawlTag({ sock, from, msg, comando, consulta: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
   if (await comandoFortnitePt({ sock, from, msg, comando, consulta: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
   if (await comandoAnalisarFig({ sock, from, msg, comando, responder, reagir })) return true;
-  if (await comandoUtilRapido({ sock, from, msg, comando, consulta: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
-  if (await gerenciarProfessor({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, consulta: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
+    if (await gerenciarProfessor({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, consulta: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
   const remetente = msg.key.participant || msg.key.remoteJid;
   const senderPn = msg.key.participantAlt || msg.key.remoteJidAlt || '';
   const isGrupo = from.endsWith('@g.us');

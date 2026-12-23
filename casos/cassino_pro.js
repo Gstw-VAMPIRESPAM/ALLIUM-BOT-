@@ -1,7 +1,7 @@
 const fs = require('fs');
 const crypto = require('crypto');
 const config = require('../config');
-const { fmtNum, parseValorAposta, BUFFS_GLOBAIS, getBonusAtivos } = require('./parser_apostas');
+const { fmtNum, parseValorAposta, BUFFS_GLOBAIS, getBonusAtivos, ehDonoOuBot } = require('./parser_apostas');
 const { comandoRoletaPro } = require('./roleta_pro');
 const caminhoDb = './dados/usuarios.json';
 
@@ -37,20 +37,13 @@ function rodapeStats(user) {
 function lerDb() { return fs.existsSync(caminhoDb) ? JSON.parse(fs.readFileSync(caminhoDb)) : {}; }
 function salvarDb(db) { fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2)); }
 
-function somenteDonoOuBot(msg, remetente) {
-  if (msg?.key?.fromMe === true) return true;
-  const numRem = (remetente || '').split('@')[0].split(':')[0].replace(/\D/g, '');
-  const numDono = String(config.numeroDono || '').replace(/\D/g, '');
-  if (!numRem || !numDono) return false;
-  return numRem === numDono || numRem.endsWith(numDono) || numDono.endsWith(numRem);
-}
 
 async function comandoCassinoPro({ sock, from, remetente, msg, comando, args, responder }) {
   if (await comandoRoletaPro({ from, remetente, msg, comando, args, responder })) return true;
   const p = config.prefixo;
 
   if (comando === 'conceder' || comando === 'remover') {
-    if (!somenteDonoOuBot(msg, remetente)) {
+    if (!ehDonoOuBot(msg, remetente)) {
       return responder('🔱 *Acesso Negado!* Apenas o Dono ou o próprio Bot pode usar este comando.');
     }
     const db = lerDb();
@@ -88,7 +81,7 @@ async function comandoCassinoPro({ sock, from, remetente, msg, comando, args, re
   }
 
   if (comando === 'buffsorte' || comando === 'buffjackpot') {
-    if (!somenteDonoOuBot(msg, remetente)) return responder('🔱 *Comando exclusivo do Dono!*');
+    if (!ehDonoOuBot(msg, remetente)) return responder('🔱 *Comando exclusivo do Dono!*');
     const mins = Math.min(180, Math.max(1, parseInt(args[0], 10) || 15));
     const bonus = Math.min(40, Math.max(5, parseInt(args[1], 10) || 15));
     if (comando === 'buffsorte') {
@@ -121,17 +114,17 @@ async function comandoCassinoPro({ sock, from, remetente, msg, comando, args, re
       user.sangue += lucro;
       registrarResultadoJogo(user, { venceu: true, jackpot: true });
       salvarDb(db);
-      return responder('🎲 *Número sorteado:* *' + numSorteado + ' / 100*\n🔥 *JACKPOT (7x)!* Ganhou *+' + fmtNum(lucro) + ' 🩸*!' + rodapeStats(user));
+      return responder('🔥 *JACKPOT CARMESIM (7x)!* (Sorte: ' + numSorteado + '/100)\nGanhou *+' + fmtNum(lucro) + ' 🩸*! (Jackpots seguidos: ' + user.jackpotsSeguidos + 'x)\nSaldo: *' + fmtNum(user.sangue) + ' 🩸*');
     } else if (roll < limWin) {
       const lucro = Math.floor(aposta * 0.85);
       user.sangue += lucro;
       registrarResultadoJogo(user, { venceu: true, jackpot: false });
       salvarDb(db);
-      return responder('🎲 *Número sorteado:* *' + numSorteado + ' / 100*\n🎉 *VENCEU (+85%)!* Ganhou *+' + fmtNum(lucro) + ' 🩸*!' + rodapeStats(user));
+      return responder('🎰 *VENCEU (2x)!* (Sorte: ' + numSorteado + '/100)\nGanhou *+' + fmtNum(lucro) + ' 🩸*! (Vitórias seguidas: ' + user.vitoriasSeguidas + 'x)\nSaldo: *' + fmtNum(user.sangue) + ' 🩸*');
     } else {
       user.sangue -= aposta;
       salvarDb(db);
-      return responder('🎲 *Número sorteado:* *' + numSorteado + ' / 100*\n💀 *PERDEU!* Perdeu *-' + fmtNum(aposta) + ' 🩸*.' + rodapeStats(user));
+      return responder('💀 *PERDEU!* (Sorte: ' + numSorteado + '/100)\nPerdeu *-' + fmtNum(aposta) + ' 🩸* (Derrotas seguidas: ' + user.derrotasSeguidas + 'x)\nSaldo: *' + fmtNum(user.sangue) + ' 🩸*');
     }
   }
 
