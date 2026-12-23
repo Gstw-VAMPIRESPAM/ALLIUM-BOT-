@@ -81,7 +81,7 @@ async function comandoPetForja({ sock, from, remetente, msg, comando, args, resp
     return responder('🦇 *' + esc.nome + '* (Nv. ' + esc.nivel + ') equipado!');
   }
 
-  if (comando === 'evoluirpet') {
+  if (['evoluirpet', 'ascender', 'evoluir'].includes(comando)) {
     const sIdx = (parseInt(args[0], 10) || 1) - 1;
     const pet = user.petsEquipados[sIdx];
     if (!pet) return responder('❌ Nenhum familiar neste slot! Use *' + p + 'evoluirpet 1* (ou *2*).');

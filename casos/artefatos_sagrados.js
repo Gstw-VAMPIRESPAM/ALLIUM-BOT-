@@ -49,7 +49,7 @@ async function comandoArtefatosSagrados({ sock, from, remetente, msg, comando, a
   }
 
   // 2. *tomo — Zera imediatamente todos os cooldowns do jogador!
-  if (comando === 'tomo') {
+    if (comando === 'tomo') {
     if ((u.tomos || 0) <= 0) {
       if ((u.sangue || 0) < precos.tomo) {
         return responder('📕 Você não tem *Tomo Sombrio* na mochila (custa *' + fmtNum(precos.tomo) + ' 🩸* para usar direto).');
@@ -58,17 +58,32 @@ async function comandoArtefatosSagrados({ sock, from, remetente, msg, comando, a
     } else {
       u.tomos -= 1;
     }
-    u.ultimoDiario = 0;
-    u.ultimaCaca = 0;
-    u.ultimoRoubo = 0;
-    u.ultimoAssalto = 0;
-    u.ultimoBau = 0;
-    u.ultimoTrabProf = 0;
-    u.ultimaRoleta6h = 0;
-    u.ultimoTaro = 0;
-    u.ultimaSabotagem = 0;
+    for (const k of Object.keys(u)) {
+      if (/^(ultim|cooldown|cd|espera)/i.test(k) && typeof u[k] === 'number') {
+        u[k] = 0;
+      }
+    }
     salvarDb(db);
-    return responder('📕🔥 *TOMO SOMBRIO INVOCADO!*\nTodos os seus tempos de espera (*cooldowns*) foram zerados na hora!');
+    return responder('📕🔥 *TOMO SOMBRIO INVOCADO!*\nTodos os seus tempos de espera (*caçar*, *pets*, *diário*, *roubo*, *pesca*, *roleta*) foram zerados na hora!');
+  }
+
+  if (comando === 'trevo' || (comando === 'usar' && String(args[0] || '').toLowerCase() === 'trevo')) {
+    if ((u.trevos || 0) <= 0) return responder('🍀 Você não possui *Trevo de 4 Folhas* na mochila!');
+    u.trevos -= 1;
+    u.buffTrevoPct = 20;
+    u.buffTrevoAte = Date.now() + 15 * 60000;
+    salvarDb(db);
+    return responder('🍀✨ *TREVO DE 4 FOLHAS ATIVADO!*\nVocê ganhou *+20% de Sorte* em todas as apostas e caçadas por *15 minutos*! (Restam: *' + u.trevos + '*)');
+  }
+
+  if (comando === 'coroa') {
+    if ((u.coroas || 0) <= 0) return responder('👑 Você tem *0/5 Coroas Vazias* na mochila! Consiga em caixas, streak ou leilões.');
+    u.coroas -= 1;
+    const ganhoCoroa = 250000;
+    u.sangue = (u.sangue || 0) + ganhoCoroa;
+    u.xp = (u.xp || 0) + 1500;
+    salvarDb(db);
+    return responder('👑✨ *COROA VAZIA ABSORVIDA!*\nVocê recebeu *+' + fmtNum(ganhoCoroa) + ' 🩸* e *+1.500 XP*! (Coroas: *' + u.coroas + '/5*)');
   }
 
   // 3. *espelho — Compra/ativa o Espelho de Obsidiana Negra (reflete Cruz, Crucifixo e Terço!)

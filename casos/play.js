@@ -57,28 +57,28 @@ function buscarVideoCurl4(query) {
 async function baixarMidiaTedStyle(video, outFile, apenasAudio) {
   const proto = 'https:' + '//';
 
-  // 1. Se existir cookies.txt na pasta do bot, yt-dlp baixa direto sem bloqueio!
   if (fs.existsSync('./cookies.txt')) {
-  const cookieArgs = ['--cookies', './cookies.txt'];
-  try {
-    const argsYt = apenasAudio
-      ? ['--force-ipv4', '--no-check-certificates', '--no-warnings', ...cookieArgs, '-f', 'bestaudio/best', '-x', '--audio-format', 'mp3', '--audio-quality', '128K', '-o', outFile, video.url]
-      : ['--force-ipv4', '--no-check-certificates', '--no-warnings', ...cookieArgs, '-f', 'best[height<=480][ext=mp4]/best[ext=mp4]/best', '--merge-output-format', 'mp4', '-o', outFile, video.url];
-    await runAsync('yt-dlp', argsYt, 60000);
-    if (fs.existsSync(outFile) && fs.statSync(outFile).size > 15000) return true;
-  } catch {}
+    try {
+      const argsYt = apenasAudio
+        ? ['--force-ipv4', '--no-check-certificates', '--no-warnings', '--cookies', './cookies.txt', '-f', 'bestaudio/best', '-x', '--audio-format', 'mp3', '--audio-quality', '128K', '-o', outFile, video.url]
+        : ['--force-ipv4', '--no-check-certificates', '--no-warnings', '--cookies', './cookies.txt', '-f', 'best[height<=480][ext=mp4]/best[ext=mp4]/best', '--merge-output-format', 'mp4', '-o', outFile, video.url];
+      await runAsync('yt-dlp', argsYt, 60000);
+      if (fs.existsSync(outFile) && fs.statSync(outFile).size > 15000) return true;
+    } catch {}
   }
 
-  // 2. Motor Loader.to / OceanSaver (usado nos bots de Termux para contornar bloqueio de IP móvel)
+  // Motor 1: OceanSaver / Loader.to
   try {
     const fmt = apenasAudio ? 'mp3' : '720';
     const initUrl = proto + 'p.oceansaver.' + 'in/ajax/download.php?format=' + fmt + '&url=' + encodeURIComponent(video.url);
-    const initRes = JSON.parse(execFileSync('curl', ['-4', '-s', '-L', '-k', '--max-time', '15', initUrl], { encoding: 'utf8' }) || '{}');
+    const initOut = (await runAsync('curl', ['-4', '-s', '-L', '-k', '--max-time', '12', initUrl], 14000)).out;
+    const initRes = JSON.parse(initOut || '{}');
     if (initRes?.id) {
       const progUrl = proto + 'p.oceansaver.' + 'in/ajax/progress.php?id=' + initRes.id;
-      for (let t = 0; t < 12; t++) {
+      for (let t = 0; t < 18; t++) {
         await new Promise(r => setTimeout(r, 1000));
-        const pr = JSON.parse(execFileSync('curl', ['-4', '-s', '-L', '-k', '--max-time', '10', progUrl], { encoding: 'utf8' }) || '{}');
+        const prOut = (await runAsync('curl', ['-4', '-s', '-L', '-k', '--max-time', '10', progUrl], 12000)).out;
+        const pr = JSON.parse(prOut || '{}');
         if (pr?.download_url && String(pr.download_url).startsWith('http')) {
           await runAsync('curl', ['-4', '-s', '-L', '-k', '--max-time', '60', pr.download_url, '-o', outFile], 65000);
           if (fs.existsSync(outFile) && fs.statSync(outFile).size > 15000) return true;
@@ -88,21 +88,26 @@ async function baixarMidiaTedStyle(video, outFile, apenasAudio) {
     }
   } catch {}
 
-  // 3. Fallback APIs secundárias (GiftedTech / DavidCyril)
+  // Motores 2, 3, 4 e 5: Vreden, Siputzx, GiftedTech e DavidCyril
   const apisBackup = apenasAudio
     ? [
+        proto + 'api.vreden.my.' + 'id/api/ytmp3?url=' + encodeURIComponent(video.url),
+        proto + 'api.siputzx.my.' + 'id/api/d/ytmp3?url=' + encodeURIComponent(video.url),
         proto + 'api.giftedtech.web.' + 'id/api/download/dlmp3?apikey=gifted&url=' + encodeURIComponent(video.url),
         proto + 'apis.davidcyriltech.my.' + 'id/download/ytmp3?url=' + encodeURIComponent(video.url)
       ]
     : [
+        proto + 'api.vreden.my.' + 'id/api/ytmp4?url=' + encodeURIComponent(video.url),
+        proto + 'api.siputzx.my.' + 'id/api/d/ytmp4?url=' + encodeURIComponent(video.url),
         proto + 'api.giftedtech.web.' + 'id/api/download/dlmp4?apikey=gifted&url=' + encodeURIComponent(video.url),
         proto + 'apis.davidcyriltech.my.' + 'id/download/ytmp4?url=' + encodeURIComponent(video.url)
       ];
 
   for (const api of apisBackup) {
     try {
-      const j = JSON.parse(execFileSync('curl', ['-4', '-s', '-L', '-k', '--max-time', '18', api], { encoding: 'utf8' }) || '{}');
-      const link = j?.result?.download_url || j?.result?.url || j?.result?.downloadUrl || j?.url;
+      const resOut = (await runAsync('curl', ['-4', '-s', '-L', '-k', '--max-time', '15', api], 18000)).out;
+      const j = JSON.parse(resOut || '{}');
+      const link = j?.result?.download?.url || j?.result?.download_url || j?.result?.url || j?.result?.downloadUrl || j?.data?.dl || j?.url;
       if (link && String(link).startsWith('http')) {
         await runAsync('curl', ['-4', '-s', '-L', '-k', '--max-time', '60', link, '-o', outFile], 65000);
         if (fs.existsSync(outFile) && fs.statSync(outFile).size > 15000) return true;
