@@ -63,14 +63,14 @@ async function comandoProfMercadoNegro({ sock, from, remetente, msg, comando, ar
     return responder('💼 *TURNO CONCLUÍDO (' + pr.nome + ')*\n🩸 Você ganhou *+' + fmtNum(pr.renda30m) + ' 🩸*!');
   }
 
-  // 2. MERCADO NEGRO (*mercadonegro | *comprarnegro [1-4])
-  if (comando === 'mercadonegro' || comando === 'comprarnegro') {
+  // 2. MERCADO NEGRO (*mercadonegro | *comprarsombrio [1-4])
+  if (comando === 'mercadonegro' || comando === 'comprarsombrio') {
     if (comando === 'mercadonegro') {
       let txt = '🕶️ *MERCADO NEGRO CLANDESTINO*\n\n';
       for (const [k, it] of Object.entries(ITENS_NEGROS)) {
         txt += '*' + k + '.* *' + it.nome + '* — *' + fmtNum(it.custo) + ' 🩸*\n';
       }
-      txt += '\n👉 Comprar: *' + p + 'comprarnegro [1-4]*';
+      txt += '\n👉 Comprar: *' + p + 'comprarsombrio [1-4]*';
       return responder(txt);
     }
 

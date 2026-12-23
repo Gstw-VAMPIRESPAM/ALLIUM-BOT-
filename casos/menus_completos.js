@@ -39,8 +39,9 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `• *${p}ajuda* (Tutorial por blocos 1-4)\n` +
       `• *${p}menu2* | *${p}menuvip* 👑 | *${p}menuadm* | *${p}menudono*\n\n` +
       `🩸 *1. ECONOMIA & PROGRESSÃO:*\n` +
-      `• *${p}saldo* | *${p}perfil* | *${p}rank* | *${p}diario* | *${p}cacar*\n` +
-      `• *${p}profissao* (*${p}escolherprof*/*${p}trabalharprof*) | *${p}mercadonegro* (*${p}comprarnegro*)
+      `• *${p}saldo* | *${p}perfil* | *${p}rank* | *${p}diario* | *${p}roleta* (6h) | *${p}cacar*
+      • *${p}cofre* (*${p}guardar*/*${p}sacarcofre*)\n` +
+      `• *${p}profissao* (*${p}escolherprof*/*${p}trabalharprof*) | *${p}mercadonegro* (*${p}comprarsombrio*)
       • *${p}bau* | *${p}conquistas* | *${p}streak* | *${p}missoes* | *${p}resgatarmissoes*\n` +
       `• *${p}resgatarcodigo* | *${p}xpchat* | *${p}afk*\n` +
       `• *${p}doar* | *${p}emprestar* (*${p}pagaremprestimo*/*${p}dividas*) | *${p}roubar* | *${p}assaltar* | *${p}assaltobanco* (*${p}entrarassalto*) | *${p}drop* (*${p}pegar*) | *${p}investir* | *${p}resgatar*\n\n` +
