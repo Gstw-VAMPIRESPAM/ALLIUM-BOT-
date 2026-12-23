@@ -9,9 +9,9 @@ const HXH_HABS = {
   H8:  { nome: 'Corrente Aprisionadora (Kurapika) ⛓️🔴', custo: 60000000, mana: 64, dano: 715, tipo: 'ataque', efeito: 'stun', desc: '715 dano + força Zetsu (paralisa 3 min)!' },
   H9:  { nome: 'Kanmuru: Velocidade Divina (Killua) ⚡🤍', custo: 150000000, mana: 72, dano: 795, tipo: 'ataque', desc: 'Combo elétrico instantâneo.' },
   H10: { nome: 'Bandit Secret: Peixe Interno (Chrollo) 📖🐟', custo: 360000000, mana: 78, dano: 860, tipo: 'ataque', desc: 'Habilidade roubada letal.' },
-  H11: { nome: 'Hyakushiki Kannon: 99ª Mão (Netero) 🙏✨', custo: 850000000, mana: 85, dano: 925, tipo: 'ataque', desc: 'Mil golpes da estátua dourada.' },
-  H12: { nome: 'Gon Adulto: Jajanken Final 🖤✊', custo: 1800000000, mana: 90, dano: 968, tipo: 'ataque', desc: 'Todo o potencial liberado.' },
-  H13: { nome: 'Zero Hand (Isaac Netero) ☀️💀', custo: 3000000000, mana: 94, dano: 988, tipo: 'ataque', desc: 'Disparo total de toda a aura.' },
+  H11: { nome: 'Gon Adulto: Jajanken Final 🖤✊', custo: 850000000, mana: 85, dano: 915, tipo: 'ataque', desc: 'Todo o potencial liberado.' },
+  H12: { nome: 'Hyakushiki Kannon: 99ª Mão (Netero) 🙏✨', custo: 1900000000, mana: 90, dano: 960, tipo: 'ataque', desc: 'Mil golpes na velocidade do som.' },
+  H13: { nome: 'Zero Hand (Isaac Netero) ☀️💀', custo: 3400000000, mana: 95, dano: 992, tipo: 'ataque', desc: 'Disparo total de toda a aura do Presidente.' },
   H14: { nome: 'Rage Blast (Rei Meruem) 👑🟣', custo: 4600000000, mana: 96, dano: 998, tipo: 'ataque', desc: 'Explosão de aura pós-Rosa.' }
 };
 

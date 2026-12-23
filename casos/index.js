@@ -1,3 +1,5 @@
+const { comandoBossCasamento } = require('./boss_casamento');
+const { comandoArenaPvp } = require('./arena_pvp');
 const { comandoTermoJogo } = require('./termo_jogo');
 const { comandoCombateAnime } = require('./combate_comandos');
 const { syncStatusCombate, lerDb, salvarDb } = require('./habilidades_anime');
@@ -134,6 +136,9 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   const _remTB = msg.key.participant || msg.key.remoteJid || "";
   if (await comandoUtilRapido({ sock, from, msg, comando, responder, reagir })) return true;
   if (await comandoTermoJogo({ sock, from, remetente: _remTB, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  const _remBAC = msg.key.participant || msg.key.remoteJid || "";
+  if (await comandoBossCasamento({ sock, from, remetente: _remBAC, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoArenaPvp({ sock, from, remetente: _remBAC, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   if (await comandoMenusCompletos({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder })) return true;
   if (await comandoDuelosPvp({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
   if (await comandoCassinoPro({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;

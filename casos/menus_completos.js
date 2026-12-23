@@ -51,7 +51,8 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `• *${p}desbloquearslot* | *${p}coletarpet* | *${p}luacheiapet* | *${p}urubudopix*\n\n` +
       `⚔️ *4. COMBATE & HABILIDADES DE ANIME (225+):*\n` +
       `• *${p}vida* (HP 1.000 / Mana 100) | *${p}senzu*\n` +
-      `• *${p}habilidades* (1 a 18) | *${p}comprarhab* | *${p}atacar*\n\n` +
+      `• *${p}habilidades* (1 a 18) | *${p}comprarhab* | *${p}atacar*
+      • *${p}boss* | *${p}atacarboss* | *${p}duelopvp* (*${p}golpe*) | *${p}rankpvp*\n\n` +
       `🎰 *5. CASSINO & DUELOS PVP:*\n` +
       `• *${p}rr* | *${p}rrtudo* | *${p}slots* | *${p}apostar* | *${p}masmorra* | *${p}bomba* | *${p}corrida*\n` +
       `• *${p}21* (*${p}pedir*/*${p}parar*) | *${p}minas* (*${p}cavar*/*${p}sacarminas*)\n` +
@@ -62,7 +63,8 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `🎮 *7. JOGOS & CORREIO ANÔNIMO:*\n` +
       `• *${p}quiz* | *${p}rapido* | *${p}termo* | *${p}bandeira* | *${p}akinator*\n` +
       `• *${p}duolingo* | *${p}duovoz* | *${p}velha* | *${p}forca* | *${p}impostor* | *${p}participar*\n` +
-      `• *${p}correio* | *${p}vota* | *${p}morse* | *${p}lembrete*\n\n` +
+      `• *${p}casar* | *${p}aceitarcasamento* | *${p}casal* | *${p}divorcio*
+      • *${p}correio* | *${p}vota* | *${p}morse* | *${p}lembrete*\n\n` +
       `🎧 *8. MÍDIA, DOWNLOADS & CONSULTAS:*\n` +
       `• *${p}play* | *${p}capa* | *${p}vinil* | *${p}tt* | *${p}ig* | *${p}yt*\n` +
       `• *${p}s* | *${p}figtexto* | *${p}meme* | *${p}analisarfig* | *${p}catbox* | *${p}compactar*\n` +
