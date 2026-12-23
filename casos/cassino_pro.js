@@ -9,32 +9,24 @@ function registrarResultadoJogo(user, { venceu, jackpot }) {
   user.totalApostas = (user.totalApostas || 0) + 1;
 
   if (!venceu) {
-    // Perdeu: zera vitórias e jackpots imediatamente e incrementa derrotas
     user.vitoriasSeguidas = 0;
     user.jackpotsSeguidos = 0;
     user.derrotasSeguidas = (user.derrotasSeguidas || 0) + 1;
-    if (user.derrotasSeguidas > (user.maxDerrotasSeguidas || 0)) {
-      user.maxDerrotasSeguidas = user.derrotasSeguidas;
-    }
+    if (user.derrotasSeguidas > (user.maxDerrotasSeguidas || 0)) user.maxDerrotasSeguidas = user.derrotasSeguidas;
     return;
   }
 
-  // Venceu (normal ou jackpot): zera derrotas e soma na sequência de vitórias
   user.derrotasSeguidas = 0;
-  user.vitoriasSeguidas = (user.vitoriasSeguidas || 0) + 1;
-  if (user.vitoriasSeguidas > (user.maxVitoriasSeguidas || 0)) {
-    user.maxVitoriasSeguidas = user.vitoriasSeguidas;
-  }
 
   if (jackpot) {
+    user.vitoriasSeguidas = 0;
     user.jackpotsSeguidos = (user.jackpotsSeguidos || 0) + 1;
     user.totalJackpots = (user.totalJackpots || 0) + 1;
-    if (user.jackpotsSeguidos > (user.maxJackpotsSeguidos || 0)) {
-      user.maxJackpotsSeguidos = user.jackpotsSeguidos;
-    }
+    if (user.jackpotsSeguidos > (user.maxJackpotsSeguidos || 0)) user.maxJackpotsSeguidos = user.jackpotsSeguidos;
   } else {
-    // Ganhou normal sem jackpot: encerra a sequência de jackpots (0x) e segue nas vitórias
     user.jackpotsSeguidos = 0;
+    user.vitoriasSeguidas = (user.vitoriasSeguidas || 0) + 1;
+    if (user.vitoriasSeguidas > (user.maxVitoriasSeguidas || 0)) user.maxVitoriasSeguidas = user.vitoriasSeguidas;
   }
 }
 
