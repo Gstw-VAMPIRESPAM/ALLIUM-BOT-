@@ -73,7 +73,7 @@ function getTemasMenu2(p) {
       titulo: '🎮 7. JOGOS, CASAMENTO & CORREIO ANÔNIMO',
       alias: ['jogos', 'diversao', '7'],
       itens:
-        `• *${p}termo* | *${p}dueto* | *${p}quarteto* | *${p}termoajuda*\n` +
+        `• *${p}termo* | *${p}dueto* | *${p}quarteto* | *${p}termoen* 🇺🇸 | *${p}termoajuda*\n` +
         `• *${p}quiz* _(20s)_ | *${p}rapido* _(10s)_ | *${p}detetive* (*${p}acusar*)\n` +
         `• *${p}anagrama* (*${p}palavra*) | *${p}desafio* (*${p}resp*)\n` +
         `• *${p}akinator* | *${p}bandeira* | *${p}duolingo* | *${p}duovoz*\n` +

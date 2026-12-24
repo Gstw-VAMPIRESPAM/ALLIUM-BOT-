@@ -6,6 +6,8 @@ const _rawLex = fs.existsSync('./dados/palavras5.json') ? JSON.parse(fs.readFile
 const SORTEADAS_ARR = Array.isArray(_rawLex) ? _rawLex : _rawLex.sorteadas;
 const LEXICO_SET = new Set(Array.isArray(_rawLex) ? _rawLex : _rawLex.aceitas);
 const LEXICO_ARR = SORTEADAS_ARR;
+const EN_ARR = fs.existsSync('./dados/palavras5_en.json') ? JSON.parse(fs.readFileSync('./dados/palavras5_en.json', 'utf8')) : ['WORLD','POWER','NIGHT','LIGHT'];
+const EN_SET = new Set(EN_ARR);
 const PARTIDAS_TERMO = new Map();
 
 function norm5(s) {
@@ -29,11 +31,12 @@ function avaliarPalpite(secreta, chute) {
   return res.join('') + '  *' + chute.split('').join(' ') + '*';
 }
 
-function sortearPalavras(qtd) {
+function sortearPalavras(qtd, ehEn = false) {
+  const pool = ehEn ? EN_ARR : LEXICO_ARR;
   const out = [];
   while (out.length < qtd) {
-    const idx = Math.floor(Math.random() * LEXICO_ARR.length);
-    const w = LEXICO_ARR[idx];
+    const idx = Math.floor(Math.random() * pool.length);
+    const w = pool[idx];
     if (!out.includes(w)) out.push({ palavra: w, raridade: idx > 2500 ? 'Rara 💎' : 'Comum ⚪', bonusRaro: idx > 2500 ? 1500 : 400 });
   }
   return out;
@@ -49,7 +52,7 @@ function resolverCarteira(db, msg, remetente) {
 
 async function comandoTermoJogo({ sock, from, remetente, msg, comando, args, responder }) {
   const p = config.prefixo || '*';
-  if (!['termo', 'dueto', 'quarteto', 'termoajuda', 'duetoajuda', 'quartetoajuda'].includes(comando)) return false;
+  if (!['termo', 'dueto', 'quarteto', 'termoen', 'wordle', 'termoajuda', 'duetoajuda', 'quartetoajuda'].includes(comando)) return false;
 
   const arg0 = String(args[0] || '').toLowerCase();
 
@@ -69,8 +72,9 @@ async function comandoTermoJogo({ sock, from, remetente, msg, comando, args, res
   }
 
   const chave = from + '_' + comando;
-  const maxTent = comando === 'termo' ? 6 : comando === 'dueto' ? 7 : 9;
-  const qtdAlvos = comando === 'termo' ? 1 : comando === 'dueto' ? 2 : 4;
+  const ehEn = comando === 'termoen' || comando === 'wordle';
+  const maxTent = (comando === 'termo' || ehEn) ? 6 : comando === 'dueto' ? 7 : 9;
+  const qtdAlvos = (comando === 'termo' || ehEn) ? 1 : comando === 'dueto' ? 2 : 4;
   const jogo = PARTIDAS_TERMO.get(chave);
 
   // Iniciar novo jogo (*termo, *dueto, *quarteto ou *termo novo)
@@ -78,7 +82,7 @@ async function comandoTermoJogo({ sock, from, remetente, msg, comando, args, res
     if (jogo && arg0 !== 'novo') {
       return responder('🟩 Você já tem um *' + comando.toUpperCase() + '* ativo (' + jogo.tentativas.length + '/' + maxTent + ')!\nEnvie *' + p + comando + ' PALAVRA* ou *' + p + comando + ' novo*.');
     }
-    const alvos = sortearPalavras(qtdAlvos);
+    const alvos = sortearPalavras(qtdAlvos, ehEn);
     PARTIDAS_TERMO.set(chave, { alvos, acertadas: Array(qtdAlvos).fill(false), tentativas: [], inicio: Date.now() });
         return responder(
       '🟩 *JOGO DO ' + comando.toUpperCase() + ' INICIADO!*\n' +
@@ -99,7 +103,7 @@ async function comandoTermoJogo({ sock, from, remetente, msg, comando, args, res
   if (!jogo) {
     return responder('ℹ️ Nenhuma partida ativa! Comece com *' + p + comando + '*.');
   }
-  if (!LEXICO_SET.has(palpite)) {
+  if (!(ehEn ? EN_SET : LEXICO_SET).has(palpite)) {
     return responder('❌ *' + palpite + '* não consta no dicionário de 5 letras! Tente outra palavra.');
   }
 
@@ -114,7 +118,7 @@ async function comandoTermoJogo({ sock, from, remetente, msg, comando, args, res
   if (jogo.acertadas.every(Boolean)) {
     PARTIDAS_TERMO.delete(chave);
     const segs = Math.max(1, Math.round((Date.now() - jogo.inicio) / 1000));
-    const base = comando === 'termo' ? 1500 : comando === 'dueto' ? 3500 : 7500;
+    const base = ehEn ? 2200 : comando === 'termo' ? 1500 : comando === 'dueto' ? 3500 : 7500;
     const bonusTent = Math.max(0, (maxTent - jogo.tentativas.length) * 500);
     const bonusTempo = segs <= 30 ? 1500 : segs <= 60 ? 800 : segs <= 120 ? 300 : 0;
     const bonusRaro = jogo.alvos.reduce((s, a) => s + a.bonusRaro, 0);
