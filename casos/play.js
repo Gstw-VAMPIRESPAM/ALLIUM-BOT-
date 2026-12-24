@@ -56,60 +56,55 @@ function buscarVideoCurl4(query) {
 
 async function baixarMidiaTedStyle(video, outFile, apenasAudio) {
   const proto = 'https:' + '//';
+  const cookieArgs = fs.existsSync('./cookies.txt') ? ['--cookies', './cookies.txt'] : [];
 
-  // Motor 1: yt-dlp atualizado com client tv_embedded / web_safari (funciona sem PO Token na maioria das redes)
-  try {
-    const cookieArgs = fs.existsSync('./cookies.txt') ? ['--cookies', './cookies.txt'] : [];
-    const argsYt = apenasAudio
-      ? ['--no-check-certificates', '--no-warnings', ...cookieArgs, '--extractor-args', 'youtube:player_client=tv_embedded,web_safari', '-f', 'bestaudio/best', '-x', '--audio-format', 'mp3', '--audio-quality', '128K', '-o', outFile, video.url]
-      : ['--no-check-certificates', '--no-warnings', ...cookieArgs, '--extractor-args', 'youtube:player_client=tv_embedded,web_safari', '-f', 'best[height<=480][ext=mp4]/best[ext=mp4]/best', '--merge-output-format', 'mp4', '-o', outFile, video.url];
-    await runAsync('yt-dlp', argsYt, 45000);
-    if (fs.existsSync(outFile) && fs.statSync(outFile).size > 15000) return true;
-  } catch {}
-
-  // Motor 2: RyzenAPI / FastDL / Siputzx / Vreden / GiftedTech
-  const apis = apenasAudio
-    ? [
-        proto + 'api.ryzendesu.vip/api/downloader/ytmp3?url=' + encodeURIComponent(video.url),
-        proto + 'api.siputzx.my.' + 'id/api/d/ytmp3?url=' + encodeURIComponent(video.url),
-        proto + 'api.vreden.my.' + 'id/api/ytmp3?url=' + encodeURIComponent(video.url),
-        proto + 'api.giftedtech.web.' + 'id/api/download/dlmp3?apikey=gifted&url=' + encodeURIComponent(video.url),
-        proto + 'apis.davidcyriltech.my.' + 'id/download/ytmp3?url=' + encodeURIComponent(video.url)
-      ]
-    : [
-        proto + 'api.ryzendesu.vip/api/downloader/ytmp4?url=' + encodeURIComponent(video.url),
-        proto + 'api.siputzx.my.' + 'id/api/d/ytmp4?url=' + encodeURIComponent(video.url),
-        proto + 'api.vreden.my.' + 'id/api/ytmp4?url=' + encodeURIComponent(video.url),
-        proto + 'api.giftedtech.web.' + 'id/api/download/dlmp4?apikey=gifted&url=' + encodeURIComponent(video.url),
-        proto + 'apis.davidcyriltech.my.' + 'id/download/ytmp4?url=' + encodeURIComponent(video.url)
-      ];
-
-  for (const api of apis) {
+  // 1. yt-dlp atualizado com clients android_vr e web_creator (funcionam no Termux sem PO Token!)
+  for (const client of ['android_vr', 'web_creator', 'tv_embedded', 'ios']) {
     try {
-      const resOut = (await runAsync('curl', ['-s', '-L', '-k', '--max-time', '15', '-A', 'Mozilla/5.0', api], 18000)).out;
+      const argsYt = apenasAudio
+        ? ['--no-check-certificates', '--no-warnings', ...cookieArgs, '--extractor-args', 'youtube:player_client=' + client, '-f', 'bestaudio/best', '-x', '--audio-format', 'mp3', '--audio-quality', '128K', '-o', outFile, video.url]
+        : ['--no-check-certificates', '--no-warnings', ...cookieArgs, '--extractor-args', 'youtube:player_client=' + client, '-f', 'best[height<=480][ext=mp4]/best[ext=mp4]/best', '--merge-output-format', 'mp4', '-o', outFile, video.url];
+      await runAsync('yt-dlp', argsYt, 40000);
+      if (fs.existsSync(outFile) && fs.statSync(outFile).size > 15000) return true;
+    } catch {}
+  }
+
+  // 2. Cobalt API (instâncias abertas)
+  const cobalts = [
+    proto + 'api.cobalt.' + 'tools/',
+    proto + 'cobalt-api.kwiatekmiki.' + 'com/',
+    proto + 'cobalt.api.timelessnesses.' + 'me/'
+  ];
+  for (const cbUrl of cobalts) {
+    try {
+      const payload = JSON.stringify({
+        url: video.url,
+        downloadMode: apenasAudio ? 'audio' : 'auto',
+        audioFormat: 'mp3',
+        videoQuality: '480'
+      });
+      const resOut = (await runAsync('curl', ['-s', '-L', '-k', '--max-time', '15', '-H', 'Accept: application/json', '-H', 'Content-Type: application/json', '-X', 'POST', '-d', payload, cbUrl], 18000)).out;
       const j = JSON.parse(resOut || '{}');
-      const link = j?.url || j?.result?.download?.url || j?.result?.download_url || j?.result?.url || j?.result?.downloadUrl || j?.data?.dl || j?.data?.url;
-      if (link && String(link).startsWith('http')) {
-        await runAsync('curl', ['-s', '-L', '-k', '--max-time', '60', '-A', 'Mozilla/5.0', link, '-o', outFile], 65000);
+      if (j?.url && String(j.url).startsWith('http')) {
+        await runAsync('curl', ['-s', '-L', '-k', '--max-time', '60', j.url, '-o', outFile], 65000);
         if (fs.existsSync(outFile) && fs.statSync(outFile).size > 15000) return true;
       }
     } catch {}
   }
 
-  // Motor 3: OceanSaver / Loader.to
+  // 3. Y2Mate / YMCDN fallback direto por videoId
   try {
-    const fmt = apenasAudio ? 'mp3' : '720';
-    const initUrl = proto + 'p.oceansaver.' + 'in/ajax/download.php?format=' + fmt + '&url=' + encodeURIComponent(video.url);
-    const initRes = JSON.parse((await runAsync('curl', ['-s', '-L', '-k', '--max-time', '12', initUrl], 14000)).out || '{}');
-    if (initRes?.id) {
-      const progUrl = proto + 'p.oceansaver.' + 'in/ajax/progress.php?id=' + initRes.id;
-      for (let t = 0; t < 15; t++) {
-        await new Promise(r => setTimeout(r, 1000));
-        const pr = JSON.parse((await runAsync('curl', ['-s', '-L', '-k', '--max-time', '10', progUrl], 12000)).out || '{}');
-        if (pr?.download_url && String(pr.download_url).startsWith('http')) {
-          await runAsync('curl', ['-s', '-L', '-k', '--max-time', '60', pr.download_url, '-o', outFile], 65000);
+    const vidId = (video.url.match(/(?:v=|youtu\.be\/)([a-zA-Z0-9_-]{11})/) || [])[1];
+    if (vidId) {
+      const fmt = apenasAudio ? 'mp3' : 'mp4';
+      const uYm = proto + 'd.ymcdn.' + 'org/api/v1/init?p=y&23=1llum1n471&_=' + Math.random();
+      const initYm = JSON.parse((await runAsync('curl', ['-s', '-L', '-k', '--max-time', '12', '-H', 'Origin: https://ytmp3.cc', '-H', 'Referer: https://ytmp3.cc', uYm], 15000)).out || '{}');
+      if (initYm?.convertURL) {
+        const convUrl = initYm.convertURL + '&v=' + vidId + '&f=' + fmt + '&_=' + Math.random();
+        const convRes = JSON.parse((await runAsync('curl', ['-s', '-L', '-k', '--max-time', '15', '-H', 'Origin: https://ytmp3.cc', '-H', 'Referer: https://ytmp3.cc', convUrl], 18000)).out || '{}');
+        if (convRes?.downloadURL) {
+          await runAsync('curl', ['-s', '-L', '-k', '--max-time', '60', convRes.downloadURL, '-o', outFile], 65000);
           if (fs.existsSync(outFile) && fs.statSync(outFile).size > 15000) return true;
-          break;
         }
       }
     }
