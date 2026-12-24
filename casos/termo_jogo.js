@@ -2,12 +2,50 @@ const fs = require('fs');
 const config = require('../config');
 const { fmtNum } = require('./parser_apostas');
 
-const _rawLex = fs.existsSync('./dados/palavras5.json') ? JSON.parse(fs.readFileSync('./dados/palavras5.json', 'utf8')) : { sorteadas: ['MUNDO','CAIXA','PISTA','PINCA'], aceitas: ['MUNDO','CAIXA','PISTA','PINCA'] };
-const SORTEADAS_ARR = Array.isArray(_rawLex) ? _rawLex : _rawLex.sorteadas;
-const LEXICO_SET = new Set(Array.isArray(_rawLex) ? _rawLex : _rawLex.aceitas);
-const LEXICO_ARR = SORTEADAS_ARR;
-const EN_ARR = fs.existsSync('./dados/palavras5_en.json') ? JSON.parse(fs.readFileSync('./dados/palavras5_en.json', 'utf8')) : ['WORLD','POWER','NIGHT','LIGHT'];
-const EN_SET = new Set(EN_ARR);
+const SOLUCOES_PT = [
+  'MUNDO','PODER','FESTA','NOITE','LIVRO','TERRA','PEDRA','FOGO','VENTO','CHUVA',
+  'SONHO','TEMPO','PORTA','CHAVE','CARRO','NAVIO','AVIAO','PEIXE','TIGRE','COBRA',
+  'AGUIA','CORVO','LOBOS','BRUXA','MAGIA','REINO','TRONO','ESPADA','LANCA','ARCO',
+  'SANGUE','ALMAS','TREVA','LUNAR','SOLAR','ASTRO','COMETA','NUVEM','MONTE','PRAIA',
+  'VERDE','PRETO','PRATA','OURO','RUBRO','CORAL','FERRO','COBRE','JOGOS','CARTA',
+  'DADOS','SORTE','GANHO','PERDA','NIVEL','LIDER','CLUBE','GRUPO','CAIXA','TERMO',
+  'REAIS','PUNHO','ARARA','OSSOS','SABIA','ORGAO','ACUDE','CASAS','CORRE','FALAM',
+  'PLANO','PONTO','FORCA','MENTE','CORPO','OLHOS','BOCAS','MAOS','DEDOS','PISTA',
+  'PINCA','PINTA','PERNA','BRACO','PEITO','COSTA','DENTE','UNHAS','AMIGO','AMIGA',
+  'HOMEM','FILHO','FILHA','IRMAO','PRIMO','NOIVO','CASAL','VIDRO','PAPEL','TINTA',
+  'LAPIS','BOLSA','TENIS','BLUSA','CALCA','MEIAS','CINTO','ANEL','COLAR','COROA',
+  'MANTO','BOTAS','LUVAS','TOUCA','CAPA','ARROZ','CARNE','LEITE','DOCE','BOLOS',
+  'TORTA','FRUTA','MACA','PERA','LIMAO','MELAO','MANGA','MILHO','AGUA','SUCO',
+  'CAFE','VINHO','COPO','PRATO','GARFO','FACA','MESA','CAMA','SOFA','PAREDE',
+  'TETO','CHAO','MURO','PRACA','PONTE','TORRE','MUSEU','HOTEL','BANCO','LOJA',
+  'FEIRA','CAMPO','MATO','FLOR','FOLHA','GALHO','RAIZ','GRAMA','GATO','VACA',
+  'PORCO','CABRA','GALO','PATO','SAPO','URSO','LEAO','ONCA','ZEBRA','RATO',
+  'MOSCA','POLVO','FELIZ','BRAVO','CALMO','FORTE','FRACO','LENTO','ALTO','BAIXO',
+  'NOVO','VELHO','FEIO','LIMPO','SUJO','CHEIO','VAZIO','FRIO','MORNO','AZEDO',
+  'DURO','MOLE','CLARO','LEVE','LONGO','CURTO','LARGO','FUNDO','RASO','CERTO',
+  'FACIL','RICO','POBRE','CARO','LIVRE','PRESO','VIVO','MORTO','ANDAR','PULAR',
+  'VOAR','NADAR','CAIR','SUBIR','SAIR','ABRIR','LIGAR','PEGAR','JOGAR','BATER',
+  'CRIAR','FALAR','OUVIR','OLHAR','TOCAR','COMER','BEBER','SABER','PEDIR','PAGAR',
+  'LUTAR','FUGIR','ACHAR','LEVAR','USAR','TIRAR','LAVAR','LICOR','BARCO','PRAZO',
+  'PRECO','CUSTO','VALOR','LUCRO','CONTA','SALDO','MOEDA','NOTAS','TEXTO','FRASE',
+  'LETRA','SINAL','MARCA','NORTE','SUL','LESTE','OESTE','MORTE','TENHO','FIQUE',
+  'FIRME','ARDUO','SALTO','FALSO','CUSTO','SACAR','PLACA','TINTA','TENTE','TECNO'
+].filter(w => w.length === 5);
+
+const SOLUCOES_EN = [
+  'WORLD','POWER','NIGHT','LIGHT','WATER','EARTH','HEART','MUSIC','GAMES','BLACK',
+  'WHITE','GREEN','SOUND','MONEY','HAPPY','PARTY','STONE','PAPER','STEEL','BLOOD',
+  'MAGIC','GHOST','ANGEL','DEMON','TIGER','SNAKE','EAGLE','SHARK','WHALE','HORSE',
+  'SHEEP','MOUSE','FRUIT','APPLE','GRAPE','LEMON','MANGO','SUGAR','BREAD','JUICE',
+  'DRINK','SLEEP','THINK','SPEAK','WRITE','LEARN','TEACH','BUILD','BREAK','CLEAN',
+  'SHORT','HEAVY','QUICK','SWEET','FRESH','YOUNG','ALIVE','EMPTY','CLOSE','START',
+  'WATCH','SMILE','LAUGH','DANCE','DRIVE','TRAIN','PLANE','RIVER','OCEAN','BEACH',
+  'CLOUD','STORM','BOARD','PURGE','LUNCH','LOGIN','SMART','BRAIN','FLAME','SWORD',
+  'CROWN','ROYAL','QUEEN','DREAM','PEACE','SPACE','EARTH','SOLAR','LUNAR','VOICE'
+].filter(w => w.length === 5);
+
+const LEXICO_ARR = SOLUCOES_PT;
+const EN_ARR = SOLUCOES_EN;
 const PARTIDAS_TERMO = new Map();
 
 function norm5(s) {
@@ -103,7 +141,7 @@ async function comandoTermoJogo({ sock, from, remetente, msg, comando, args, res
   if (!jogo) {
     return responder('ℹ️ Nenhuma partida ativa! Comece com *' + p + comando + '*.');
   }
-  if (!(ehEn ? EN_SET : LEXICO_SET).has(palpite)) {
+  if (!/[AEIOUY]/.test(palpite)) {
     return responder('❌ *' + palpite + '* não consta no dicionário de 5 letras! Tente outra palavra.');
   }
 
