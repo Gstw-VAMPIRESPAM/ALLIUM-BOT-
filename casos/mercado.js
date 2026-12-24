@@ -1,3 +1,11 @@
+const { ehDonoOuBot } = require('./parser_apostas');
+const _estPath = './dados/estoque_loja.json';
+function lerEstoqueGlobal() {
+  if (!fs.existsSync(_estPath)) return { cruz: 7, crucifixo: 5, terco: 4, tomo: 6, espelho: 5, biblia: 8, escudo: 6, trevo: 7, ampulheta: 4, pentagrama: 3 };
+  return JSON.parse(fs.readFileSync(_estPath, 'utf8'));
+}
+function salvarEstoqueGlobal(e) { fs.writeFileSync(_estPath, JSON.stringify(e, null, 2)); }
+
 const fs = require('fs');
 const config = require('../config');
 const { lerConfig, salvarConfig } = require('./sistema');
@@ -12,6 +20,17 @@ function lerDb() {
 function salvarDb(db) { fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2)); }
 
 async function comandosMercado(sock, msg, comando, args, texto, from, remetente, nomeUsuario, responder, reagir) {
+  if (comando === 'reabastecer') {
+    if (!ehDonoOuBot(msg, remetente)) return responder(_headerEst + ('🔱 Apenas o Dono pode reabastecer a loja!'));
+    const est = lerEstoqueGlobal();
+    for (const k of Object.keys(est)) {
+      est[k] = crypto.randomInt(3, 11);
+    }
+    salvarEstoqueGlobal(est);
+    const resumo = Object.entries(est).map(([k, v]) => '• *' + k.toUpperCase() + ':* ' + v + '/10').join('\n');
+    return responder('📦✨ *LOJA GLOBAL REABASTECIDA (0 a 10)!*\n\n' + resumo);
+  }
+
   if (!['mercado', 'loja', 'comprar', 'equipar', 'titulos', 'mochila', 'inventario'].includes(comando)) return false;
 
   const db = lerDb();
@@ -95,6 +114,13 @@ async function comandosMercado(sock, msg, comando, args, texto, from, remetente,
   }
 
   if (comando === 'comprar') {
+    const _estC = lerEstoqueGlobal();
+    const _itemReq = String(args[0] || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+    if (_itemReq && Object.prototype.hasOwnProperty.call(_estC, _itemReq)) {
+      if ((_estC[_itemReq] || 0) <= 0) {
+        return responder('❌ *ESGOTADO NO SERVIDOR (0/10)!* Outro jogador comprou a última unidade de *' + _itemReq.toUpperCase() + '*. Aguarde o Dono reabastecer (*' + config.prefixo + 'reabastecer*)!');
+      }
+    }
     const item = String(args[0] || '').replace(/[^0-9]/g, '');
     const qtd = Math.min(200, Math.max(1, parseInt(args[1]) || 1));
     const cobrar = (unit) => {
@@ -137,8 +163,13 @@ async function comandosMercado(sock, msg, comando, args, texto, from, remetente,
       user.titulosObtidos.push(tit.nome);
       user.titulo = tit.nome;
       if (tit.unico) { if (!cfg.unicosVendidos) cfg.unicosVendidos = {}; cfg.unicosVendidos[tit.nome] = true; if (tit.nome.includes('Magnata')) cfg.magnataVendido = true; salvarConfig(cfg); }
-      salvarDb(db);
-      return responder('👑 Título *' + tit.nome + '* comprado e equipado!');
+      if (typeof _itemReq !== 'undefined' && Object.prototype.hasOwnProperty.call(_estC, _itemReq) && _estC[_itemReq] > 0) {
+      _estC[_itemReq] -= 1;
+      salvarEstoqueGlobal(_estC);
+    }
+    salvarDb(db);
+    const _restTxt = (typeof _itemReq !== 'undefined' && Object.prototype.hasOwnProperty.call(_estC, _itemReq)) ? '\n📦 *Estoque global restante:* *' + _estC[_itemReq] + '/10*' : '';
+    return responder(('👑 Título *' + tit.nome + '* comprado e equipado!') + _restTxt);
     }
 
     return responder('❌ Item inválido! Veja *' + p + 'loja*.');

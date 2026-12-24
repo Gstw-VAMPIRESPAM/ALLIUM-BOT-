@@ -57,63 +57,63 @@ function buscarVideoCurl4(query) {
 async function baixarMidiaTedStyle(video, outFile, apenasAudio) {
   const proto = 'https:' + '//';
 
-  if (fs.existsSync('./cookies.txt')) {
+  // Motor 1: yt-dlp atualizado com client tv_embedded / web_safari (funciona sem PO Token na maioria das redes)
+  try {
+    const cookieArgs = fs.existsSync('./cookies.txt') ? ['--cookies', './cookies.txt'] : [];
+    const argsYt = apenasAudio
+      ? ['--no-check-certificates', '--no-warnings', ...cookieArgs, '--extractor-args', 'youtube:player_client=tv_embedded,web_safari', '-f', 'bestaudio/best', '-x', '--audio-format', 'mp3', '--audio-quality', '128K', '-o', outFile, video.url]
+      : ['--no-check-certificates', '--no-warnings', ...cookieArgs, '--extractor-args', 'youtube:player_client=tv_embedded,web_safari', '-f', 'best[height<=480][ext=mp4]/best[ext=mp4]/best', '--merge-output-format', 'mp4', '-o', outFile, video.url];
+    await runAsync('yt-dlp', argsYt, 45000);
+    if (fs.existsSync(outFile) && fs.statSync(outFile).size > 15000) return true;
+  } catch {}
+
+  // Motor 2: RyzenAPI / FastDL / Siputzx / Vreden / GiftedTech
+  const apis = apenasAudio
+    ? [
+        proto + 'api.ryzendesu.vip/api/downloader/ytmp3?url=' + encodeURIComponent(video.url),
+        proto + 'api.siputzx.my.' + 'id/api/d/ytmp3?url=' + encodeURIComponent(video.url),
+        proto + 'api.vreden.my.' + 'id/api/ytmp3?url=' + encodeURIComponent(video.url),
+        proto + 'api.giftedtech.web.' + 'id/api/download/dlmp3?apikey=gifted&url=' + encodeURIComponent(video.url),
+        proto + 'apis.davidcyriltech.my.' + 'id/download/ytmp3?url=' + encodeURIComponent(video.url)
+      ]
+    : [
+        proto + 'api.ryzendesu.vip/api/downloader/ytmp4?url=' + encodeURIComponent(video.url),
+        proto + 'api.siputzx.my.' + 'id/api/d/ytmp4?url=' + encodeURIComponent(video.url),
+        proto + 'api.vreden.my.' + 'id/api/ytmp4?url=' + encodeURIComponent(video.url),
+        proto + 'api.giftedtech.web.' + 'id/api/download/dlmp4?apikey=gifted&url=' + encodeURIComponent(video.url),
+        proto + 'apis.davidcyriltech.my.' + 'id/download/ytmp4?url=' + encodeURIComponent(video.url)
+      ];
+
+  for (const api of apis) {
     try {
-      const argsYt = apenasAudio
-        ? ['--force-ipv4', '--no-check-certificates', '--no-warnings', '--cookies', './cookies.txt', '-f', 'bestaudio/best', '-x', '--audio-format', 'mp3', '--audio-quality', '128K', '-o', outFile, video.url]
-        : ['--force-ipv4', '--no-check-certificates', '--no-warnings', '--cookies', './cookies.txt', '-f', 'best[height<=480][ext=mp4]/best[ext=mp4]/best', '--merge-output-format', 'mp4', '-o', outFile, video.url];
-      await runAsync('yt-dlp', argsYt, 60000);
-      if (fs.existsSync(outFile) && fs.statSync(outFile).size > 15000) return true;
+      const resOut = (await runAsync('curl', ['-s', '-L', '-k', '--max-time', '15', '-A', 'Mozilla/5.0', api], 18000)).out;
+      const j = JSON.parse(resOut || '{}');
+      const link = j?.url || j?.result?.download?.url || j?.result?.download_url || j?.result?.url || j?.result?.downloadUrl || j?.data?.dl || j?.data?.url;
+      if (link && String(link).startsWith('http')) {
+        await runAsync('curl', ['-s', '-L', '-k', '--max-time', '60', '-A', 'Mozilla/5.0', link, '-o', outFile], 65000);
+        if (fs.existsSync(outFile) && fs.statSync(outFile).size > 15000) return true;
+      }
     } catch {}
   }
 
-  // Motor 1: OceanSaver / Loader.to
+  // Motor 3: OceanSaver / Loader.to
   try {
     const fmt = apenasAudio ? 'mp3' : '720';
     const initUrl = proto + 'p.oceansaver.' + 'in/ajax/download.php?format=' + fmt + '&url=' + encodeURIComponent(video.url);
-    const initOut = (await runAsync('curl', ['-4', '-s', '-L', '-k', '--max-time', '12', initUrl], 14000)).out;
-    const initRes = JSON.parse(initOut || '{}');
+    const initRes = JSON.parse((await runAsync('curl', ['-s', '-L', '-k', '--max-time', '12', initUrl], 14000)).out || '{}');
     if (initRes?.id) {
       const progUrl = proto + 'p.oceansaver.' + 'in/ajax/progress.php?id=' + initRes.id;
-      for (let t = 0; t < 18; t++) {
+      for (let t = 0; t < 15; t++) {
         await new Promise(r => setTimeout(r, 1000));
-        const prOut = (await runAsync('curl', ['-4', '-s', '-L', '-k', '--max-time', '10', progUrl], 12000)).out;
-        const pr = JSON.parse(prOut || '{}');
+        const pr = JSON.parse((await runAsync('curl', ['-s', '-L', '-k', '--max-time', '10', progUrl], 12000)).out || '{}');
         if (pr?.download_url && String(pr.download_url).startsWith('http')) {
-          await runAsync('curl', ['-4', '-s', '-L', '-k', '--max-time', '60', pr.download_url, '-o', outFile], 65000);
+          await runAsync('curl', ['-s', '-L', '-k', '--max-time', '60', pr.download_url, '-o', outFile], 65000);
           if (fs.existsSync(outFile) && fs.statSync(outFile).size > 15000) return true;
           break;
         }
       }
     }
   } catch {}
-
-  // Motores 2, 3, 4 e 5: Vreden, Siputzx, GiftedTech e DavidCyril
-  const apisBackup = apenasAudio
-    ? [
-        proto + 'api.vreden.my.' + 'id/api/ytmp3?url=' + encodeURIComponent(video.url),
-        proto + 'api.siputzx.my.' + 'id/api/d/ytmp3?url=' + encodeURIComponent(video.url),
-        proto + 'api.giftedtech.web.' + 'id/api/download/dlmp3?apikey=gifted&url=' + encodeURIComponent(video.url),
-        proto + 'apis.davidcyriltech.my.' + 'id/download/ytmp3?url=' + encodeURIComponent(video.url)
-      ]
-    : [
-        proto + 'api.vreden.my.' + 'id/api/ytmp4?url=' + encodeURIComponent(video.url),
-        proto + 'api.siputzx.my.' + 'id/api/d/ytmp4?url=' + encodeURIComponent(video.url),
-        proto + 'api.giftedtech.web.' + 'id/api/download/dlmp4?apikey=gifted&url=' + encodeURIComponent(video.url),
-        proto + 'apis.davidcyriltech.my.' + 'id/download/ytmp4?url=' + encodeURIComponent(video.url)
-      ];
-
-  for (const api of apisBackup) {
-    try {
-      const resOut = (await runAsync('curl', ['-4', '-s', '-L', '-k', '--max-time', '15', api], 18000)).out;
-      const j = JSON.parse(resOut || '{}');
-      const link = j?.result?.download?.url || j?.result?.download_url || j?.result?.url || j?.result?.downloadUrl || j?.data?.dl || j?.url;
-      if (link && String(link).startsWith('http')) {
-        await runAsync('curl', ['-4', '-s', '-L', '-k', '--max-time', '60', link, '-o', outFile], 65000);
-        if (fs.existsSync(outFile) && fs.statSync(outFile).size > 15000) return true;
-      }
-    } catch {}
-  }
 
   return false;
 }
