@@ -136,4 +136,23 @@ async function comandosTokens(sock, msg, comando, args, from, isDono, responder,
   return false;
 }
 
-module.exports = { comandosTokens, verificarTokensExpirados };
+
+function grupoTemTokenAtivo(jid) {
+  try {
+    const arqs = ['./dados/tokens.json', './dados/grupos_tokens.json', './dados/config_bot.json'];
+    for (const a of arqs) {
+      if (!fs.existsSync(a)) continue;
+      const d = JSON.parse(fs.readFileSync(a, 'utf8'));
+      const g = d?.[jid] || d?.grupos?.[jid] || d?.ativos?.[jid];
+      if (g && (g.ativo === true || (g.expira && Number(g.expira) > Date.now()) || (g.validade && Number(g.validade) > Date.now()))) {
+        return true;
+      }
+      if (Array.isArray(d)) {
+        if (d.some(x => (x.grupo === jid || x.jid === jid) && (!x.expira || Number(x.expira) > Date.now()))) return true;
+      }
+    }
+  } catch {}
+  return false;
+}
+
+module.exports = { grupoTemTokenAtivo, comandosTokens, verificarTokensExpirados };
