@@ -80,6 +80,27 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `• *${p}menuvip* 👑 | *${p}menuadm* | *${p}menudono*\n\n` +
       Object.values(temas).map(t => `*${t.titulo}*\n${t.itens}`).join('\n\n');
 
+    if (sock) {
+      let urlFotoMenu = null;
+      const candidatosFoto = [
+        remetente ? remetente.split(':')[0] : '',
+        from.endsWith('@g.us') ? from : '',
+        sock.user?.id ? sock.user.id.split(':')[0] + '@s.whatsapp.net' : ''
+      ].filter(Boolean);
+
+      for (const alvoFoto of candidatosFoto) {
+        try {
+          const pp = await sock.profilePictureUrl(alvoFoto, 'image');
+          if (pp) { urlFotoMenu = pp; break; }
+        } catch {}
+      }
+
+      if (urlFotoMenu) {
+        try {
+          await sock.sendMessage(from, { image: { url: urlFotoMenu }, caption: '🦇 *' + nomeBot + '* — _' + tituloUser + '_ (' + cargoUser + ')' }, { quoted: msg });
+        } catch {}
+      }
+    }
     return responder(textoMenu);
   }
 

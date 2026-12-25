@@ -1,3 +1,4 @@
+const { grupoTemTokenAtivo } = require('./tokens');
 const fs = require('fs');
 const config = require('../config');
 const { fmtNum, ehDonoOuBot } = require('./parser_apostas');
@@ -10,6 +11,45 @@ async function comandoContasCorreio({ sock, from, remetente, msg, comando, args,
   // ==========================================================
   // 1. *contas / *saldos — Lista @ de todos com sangue (Dono/Bot)
   // ==========================================================
+  if (comando === 'join' || comando === 'entrar') {
+    if (!ehDonoOuBot(msg, remetente)) return responder('🔱 Comando exclusivo do Dono!');
+    const _rawJoin = (msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || args.join(' ') || '').trim();
+    const _mCode = _rawJoin.match(/chat\.whatsapp\.com\/(?:invite\/)?([0-9A-Za-z_-]{18,28})/i);
+    if (!_mCode || !_mCode[1]) {
+      return responder('❌ Envie um link válido do WhatsApp! Ex: *' + p + 'join https://whatsapp.com*');
+    }
+    try {
+      const resJoin = await sock.groupAcceptInvite(_mCode[1]);
+      const _gJoinId = String(resJoin || '').includes('@g.us') ? resJoin : (resJoin + '@g.us');
+      await responder('✅ *Entrei no grupo com sucesso!*');
+
+      if (!grupoTemTokenAtivo(_gJoinId)) {
+        setTimeout(async () => {
+          try {
+            await sock.sendMessage(_gJoinId, {
+              text:
+                '⚠️ *AVISO DE ATIVAÇÃO (30 SEGUNDOS)*\n\n' +
+                'Este grupo ainda *não possui um Token ativo* do Allium Bot!\n' +
+                '⏳ Vocês têm *30 segundos* para ativar uma chave com *' + p + 'ativartoken [CHAVE]*, caso contrário sairei automaticamente do grupo!'
+            });
+          } catch {}
+        }, 1500);
+
+        setTimeout(async () => {
+          try {
+            if (!grupoTemTokenAtivo(_gJoinId)) {
+              await sock.sendMessage(_gJoinId, { text: '⌛ *Tempo esgotado!* Nenhum token foi ativado neste grupo. Saindo automaticamente...' });
+              await sock.groupLeave(_gJoinId);
+            }
+          } catch {}
+        }, 31500);
+      }
+      return true;
+    } catch (e) {
+      return responder('❌ Não consegui entrar no grupo (link expirado, revogado ou fui removido anteriormente).');
+    }
+  }
+
   if (comando === 'meuip') {
     if (!ehDonoOuBot(msg, remetente)) return responder('🔱 Comando exclusivo do Dono!');
     try {
