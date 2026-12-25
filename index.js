@@ -82,7 +82,32 @@ async function iniciarAllium() {
       const rem = msg.key.participant || msg.key.remoteJid;
       const nomeUsuario = msg.pushName || 'Usuário';
       const hora = new Date().toLocaleTimeString('pt-BR');
-      const body = msg.message.conversation || msg.message.extendedTextMessage?.text || msg.message.imageMessage?.caption || msg.message.videoMessage?.caption || '';
+          // Intercepta mídia de visualização única quando *rd 1 estiver ativo e envia no PV do Dono!
+    try {
+      const _cfgRd = require('fs').existsSync('./dados/config_bot.json') ? JSON.parse(require('fs').readFileSync('./dados/config_bot.json', 'utf8')) : {};
+      if (_cfgRd.rd === true || _cfgRd.rd === 1) {
+        const _mRaw = msg.message || {};
+        const _vo = _mRaw.viewOnceMessage?.message || _mRaw.viewOnceMessageV2?.message || _mRaw.viewOnceMessageV2Extension?.message || (_mRaw.imageMessage?.viewOnce ? _mRaw : null) || (_mRaw.videoMessage?.viewOnce ? _mRaw : null);
+        if (_vo) {
+          const { downloadContentFromMessage } = require('@whiskeysockets/baileys');
+          const _donoJid = String(config.numeroDono || '').replace(/\D/g, '') + '@s.whatsapp.net';
+          const _quemVo = (msg.key.participant || msg.key.remoteJid || '').split('@')[0];
+          if (_vo.imageMessage) {
+            const st = await downloadContentFromMessage(_vo.imageMessage, 'image');
+            let bf = Buffer.from([]);
+            for await (const c of st) bf = Buffer.concat([bf, c]);
+            await sock.sendMessage(_donoJid, { image: bf, caption: '👁️ *RD Capturado* de @' + _quemVo + (_vo.imageMessage.caption ? '\n📝 ' + _vo.imageMessage.caption : ''), mentions: [msg.key.participant || msg.key.remoteJid] });
+          } else if (_vo.videoMessage) {
+            const st = await downloadContentFromMessage(_vo.videoMessage, 'video');
+            let bf = Buffer.from([]);
+            for await (const c of st) bf = Buffer.concat([bf, c]);
+            await sock.sendMessage(_donoJid, { video: bf, caption: '👁️ *RD Capturado* de @' + _quemVo + (_vo.videoMessage.caption ? '\n📝 ' + _vo.videoMessage.caption : ''), mentions: [msg.key.participant || msg.key.remoteJid] });
+          }
+        }
+      }
+    } catch {}
+
+    const body = msg.message.conversation || msg.message.extendedTextMessage?.text || msg.message.imageMessage?.caption || msg.message.videoMessage?.caption || '';
 
       await interceptarVizuUnica(sock, msg, from, nomeUsuario);
       if (await verificarBloqueiosEMute(sock, msg, from, rem, false, false)) continue;

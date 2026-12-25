@@ -80,15 +80,6 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `• *${p}menuvip* 👑 | *${p}menuadm* | *${p}menudono*\n\n` +
       Object.values(temas).map(t => `*${t.titulo}*\n${t.itens}`).join('\n\n');
 
-    if (sock && remetente) {
-      try {
-        const pp = await sock.profilePictureUrl(remetente.split(':')[0], 'image');
-        if (pp) {
-          await sock.sendMessage(from, { image: { url: pp }, caption: textoMenu }, { quoted: msg });
-          return true;
-        }
-      } catch {}
-    }
     return responder(textoMenu);
   }
 
@@ -110,15 +101,25 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
     );
   }
 
-  if (comando === 'menudono' || comando === 'dono') {
+    if (comando === 'menudono') {
     if (!ehDonoOuBot(msg, remetente)) return responder('🔱 Menu exclusivo do Dono!');
     return responder(
-      `🔱 *${nomeBot} — PAINEL DO DONO*\n\n` +
+      `🔱 *${nomeBot} — PAINEL COMPLETO DO DONO*\n\n` +
+      `💰 *ECONOMIA & ESTOQUE:*\n` +
       `• *${p}conceder @u [val]* | *${p}remover @u [val]* | *${p}contas*\n` +
+      `• *${p}reabastecer* _(Repõe loja 0-10)_ | *${p}precoitem [item] [val]*\n` +
+      `• *${p}criarcodigo [val] [usos]* | *${p}dropar* | *${p}drop*\n\n` +
+      `🎰 *EVENTOS, LEILÃO & BOSS:*\n` +
       `• *${p}buffsorte [min] [%]* | *${p}buffjackpot [min] [%]*\n` +
       `• *${p}leilao criar [val] [titulo|pet|reliquia]* | *${p}leilao encerrar*\n` +
-      `• *${p}boss invocar* | *${p}drop* | *${p}bolao [evento]* | *${p}encerrarbolao*\n` +
-      `• *${p}precoitem [item] [val]* | *${p}meuip* | *${p}brawlkey*`
+      `• *${p}boss invocar* | *${p}bolao [evento]* | *${p}encerrarbolao [sim/nao]*\n\n` +
+      `⚙️ *SISTEMA, TOKENS & PRIVACIDADE:*\n` +
+      `• *${p}rd 1* / *${p}rd 0* _(Visualização única no PV)_\n` +
+      `• *${p}join [link]* / *${p}entrar [link]* | *${p}grupos*\n` +
+      `• *${p}addsubdono @u* | *${p}addvip @u* | *${p}delvip @u*\n` +
+      `• *${p}addkey [key]* | *${p}verkeys* | *${p}testarkeys*\n` +
+      `• *${p}gerartoken* | *${p}listatokens* | *${p}apagartoken*\n` +
+      `• *${p}meuip* | *${p}brawlkey [token]* | *${p}addbrawl [token]*`
     );
   }
 

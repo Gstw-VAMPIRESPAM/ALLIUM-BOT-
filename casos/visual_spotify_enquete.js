@@ -19,85 +19,76 @@ async function comandoVisualSpotifyEnquete({ sock, from, remetente, msg, comando
   const rawTxt = (msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || '').trim();
   const resto = rawTxt.replace(/^\S+\s*/, '').trim();
 
-  // 1. *card — Gera Cartão de Perfil Visual em PNG via FFmpeg (Foto + Nome + Título + Saldo)
+  // 1. *card — Cartão Visual via Jimp (100% compatível com Termux!)
   if (comando === 'card' || comando === 'cartao') {
     await reagir('🪪');
     const db = lerDb();
     const u = db[remetente] || {};
-    const nome = String(u.nome || msg?.pushName || 'Vampiro').replace(/[':]/g, '');
-    const titulo = String(u.titulo || 'Recém-Transformado').replace(/[':]/g, '');
+    const nome = String(u.nome || msg?.pushName || 'Vampiro').slice(0, 24);
+    const titulo = String(u.titulo || 'Recem-Transformado').slice(0, 28);
     const nivel = u.nivel || 1;
     const saldo = fmtNum(u.sangue || 0);
     const pvp = u.vitoriasPvp || 0;
 
-    const id = Date.now();
-    const fotoTmp = path.join('./dados', 'av_' + id + '.jpg');
-    const cardPng = path.join('./dados', 'card_' + id + '.png');
-
     try {
-      let temFoto = false;
+      const JimpMod = require('jimp');
+      const Jimp = JimpMod.Jimp || JimpMod;
+      const card = new Jimp(800, 320, 0x16091eff);
+      const borda = new Jimp(784, 304, 0x240e33ff);
+      card.composite(borda, 8, 8);
+
       try {
         const pp = await sock.profilePictureUrl(remetente.split(':')[0], 'image');
         if (pp) {
-          await runAsync('curl', ['-4', '-s', '-L', '-k', '--max-time', '10', pp, '-o', fotoTmp], 12000);
-          temFoto = fs.existsSync(fotoTmp) && fs.statSync(fotoTmp).size > 1000;
+          const av = await Jimp.read(pp);
+          av.resize(200, 200);
+          card.composite(av, 35, 60);
         }
       } catch {}
 
-      const drawTxt =
-        `drawtext=text='ALLIUM VAMPIRE CARD':fontcolor=#ff4d6d:fontsize=30:x=270:y=45,` +
-        `drawtext=text='${nome}':fontcolor=white:fontsize=36:x=270:y=105,` +
-        `drawtext=text='Titulo\\: ${titulo}':fontcolor=#f8bbd0:fontsize=24:x=270:y=160,` +
-        `drawtext=text='Nivel\\: ${nivel}  |  Vitorias PvP\\: ${pvp}':fontcolor=#ffd166:fontsize=24:x=270:y=210,` +
-        `drawtext=text='Sangue\\: ${saldo}':fontcolor=#ff758f:fontsize=28:x=270:y=265`;
+      const font32 = await Jimp.loadFont(Jimp.FONT_SANS_32_WHITE);
+      const font16 = await Jimp.loadFont(Jimp.FONT_SANS_16_WHITE);
+      card.print(font32, 265, 45, nome.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+      card.print(font16, 265, 100, 'Titulo: ' + titulo.normalize('NFD').replace(/[\u0300-\u036f]/g, ''));
+      card.print(font16, 265, 140, 'Nivel: ' + nivel + '   |   Vitorias PvP: ' + pvp);
+      card.print(font32, 265, 195, 'Sangue: ' + saldo);
 
-      const ffArgs = temFoto
-        ? ['-y', '-f', 'lavfi', '-i', 'color=c=#14091a:s=900x360', '-i', fotoTmp, '-filter_complex', `[1:v]scale=200:200[av];[0:v][av]overlay=35:80,${drawTxt}`, '-frames:v', '1', cardPng]
-        : ['-y', '-f', 'lavfi', '-i', 'color=c=#14091a:s=900x360', '-vf', drawTxt, '-frames:v', '1', cardPng];
-
-      await runAsync('ffmpeg', ffArgs, 20000);
-      if (fs.existsSync(cardPng) && fs.statSync(cardPng).size > 1000) {
-        await sock.sendMessage(from, {
-          image: fs.readFileSync(cardPng),
-          caption: '🪪 *Cartão Oficial de ' + (u.nome || msg?.pushName || 'Vampiro') + '*'
-        }, { quoted: msg });
-        return true;
-      }
-      return responder('❌ Não consegui renderizar o cartão visual agora.');
-    } finally {
-      [fotoTmp, cardPng].forEach(f => { try { if (fs.existsSync(f)) fs.unlinkSync(f); } catch {} });
+      const buf = await card.getBufferAsync(Jimp.MIME_PNG);
+      await sock.sendMessage(from, {
+        image: buf,
+        caption: '🪪 *CARTÃO OFICIAL ALLIUM*\n👤 *' + (u.nome || msg?.pushName || 'Vampiro') + '* | 🏷️ _' + (u.titulo || 'Recém-Transformado') + '_'
+      }, { quoted: msg });
+      return true;
+    } catch {
+      return responder('🪪 *CARTÃO ALLIUM*\n👤 *Nome:* ' + nome + '\n🏷️ *Título:* _' + titulo + '_\n⭐ *Nível:* ' + nivel + ' | ⚔️ *PvP:* ' + pvp + '\n🩸 *Saldo:* *' + saldo + ' 🩸*');
     }
   }
 
-  // 2. *spotify [nome da música ou link Spotify] — Busca título no Spotify e baixa MP3 com capa!
+  // 2. *spotify [link ou nome] — Usa oEmbed oficial do Spotify e abre com foto para você confirmar (*1 / *2)!
   if (comando === 'spotify' || comando === 'sp') {
-    if (!resto) return responder('🎧 Use: *' + p + 'spotify [nome da música ou link]*');
+    if (!resto) return responder('🎧 Use: *' + p + 'spotify [nome da música ou link do Spotify]*');
     await reagir('🎧');
-    let queryFinal = resto;
-    if (/open\.spotify\.com/i.test(resto)) {
-      const resCurl = await runAsync('curl', ['-4', '-s', '-L', '-k', '--max-time', '10', '-A', 'Mozilla/5.0', resto], 12000);
-      const mTitle = resCurl.out.match(/<title>([^<]+)<\/title>/i);
-      if (mTitle?.[1]) {
-        queryFinal = mTitle[1].replace(/\| Spotify.*/i, '').replace(/- song and lyrics by/i, '').trim();
-      }
+    let queryFinal = resto.split('?')[0];
+    if (/open\.spotify\.com/i.test(queryFinal)) {
+      const proto = 'https:' + '//';
+      const oembedUrl = proto + 'open.spotify.' + 'com/oembed?url=' + encodeURIComponent(queryFinal);
+      const resOe = await runAsync('curl', ['-s', '-L', '-k', '--max-time', '12', '-A', 'Mozilla/5.0', oembedUrl], 14000);
+      try {
+        const jOe = JSON.parse(resOe.out || '{}');
+        if (jOe?.title) {
+          queryFinal = jOe.title + (jOe.author_name ? ' ' + jOe.author_name : '');
+        }
+      } catch {}
     }
-    return await comandosPlay({ sock, from, msg, comando: 'play3', texto: queryFinal, responder, reagir });
+    return await comandosPlay({ sock, from, msg, comando: 'play', texto: queryFinal, responder, reagir });
   }
 
-  // 3. *enquete Pergunta | Opção 1 | Opção 2 — Cria Enquete Nativa clicável do WhatsApp!
+  // 3. *enquete Pergunta | Opção 1 | Opção 2
   if (comando === 'enquete' || comando === 'votacao') {
     const partes = resto.split('|').map(x => x.trim()).filter(Boolean);
-    if (partes.length < 3) {
-      return responder('📊 Use: *' + p + 'enquete Pergunta | Opção 1 | Opção 2*\nEx: *' + p + 'enquete Qual jogo hoje? | Brawl Stars | Roblox | Termo*');
-    }
-    const pergunta = partes[0].slice(0, 120);
-    const opcoes = partes.slice(1, 7).map(o => o.slice(0, 80));
+    if (partes.length < 3) return responder('📊 Use: *' + p + 'enquete Pergunta | Opção 1 | Opção 2*');
     await sock.sendMessage(from, {
-      poll: {
-        name: '📊 ' + pergunta,
-        values: opcoes,
-        selectableCount: 1
-      }
+      poll: { name: '📊 ' + partes[0].slice(0, 120), values: partes.slice(1, 7).map(o => o.slice(0, 80)), selectableCount: 1 }
     }, { quoted: msg });
     return true;
   }
