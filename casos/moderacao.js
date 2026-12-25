@@ -8,6 +8,26 @@ function getAlvo(msg) {
 }
 
 async function verificarBloqueiosEMute(sock, msg, from, remetente, isDono, isSubdono) {
+
+  const cfg = lerConfig();
+  if (!cfg.mutados) cfg.mutados = {};
+  if (!cfg.bloqueados) cfg.bloqueados = [];
+
+  // Se estiver mutado no grupo e não for Dono/Subdono, apaga a mensagem na hora
+  if (from.endsWith('@g.us') && cfg.mutados[from]?.includes(remetente) && !isDono && !isSubdono) {
+    try { await sock.sendMessage(from, { delete: msg.key }); } catch {}
+    return true;
+  }
+
+  // Se estiver bloqueado de usar o bot
+  if (cfg.bloqueados.includes(remetente) && !isDono && !isSubdono) {
+    return true;
+  }
+
+  return false;
+}
+
+async function comandosModeracao(sock, msg, comando, args, texto, from, remetente, isDono, isSubdono, responder, reagir) {
   if (comando === 'join' || comando === 'entrar') {
     if (!ehDono && !msg?.key?.fromMe) return responder('🔱 Comando exclusivo do Dono!');
     const _rawJoin = (msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || args.join(' ') || '').trim();
@@ -47,26 +67,6 @@ async function verificarBloqueiosEMute(sock, msg, from, remetente, isDono, isSub
       return responder('❌ Não consegui entrar no grupo (link expirado, revogado ou fui removido anteriormente).');
     }
   }
-
-  const cfg = lerConfig();
-  if (!cfg.mutados) cfg.mutados = {};
-  if (!cfg.bloqueados) cfg.bloqueados = [];
-
-  // Se estiver mutado no grupo e não for Dono/Subdono, apaga a mensagem na hora
-  if (from.endsWith('@g.us') && cfg.mutados[from]?.includes(remetente) && !isDono && !isSubdono) {
-    try { await sock.sendMessage(from, { delete: msg.key }); } catch {}
-    return true;
-  }
-
-  // Se estiver bloqueado de usar o bot
-  if (cfg.bloqueados.includes(remetente) && !isDono && !isSubdono) {
-    return true;
-  }
-
-  return false;
-}
-
-async function comandosModeracao(sock, msg, comando, args, texto, from, remetente, isDono, isSubdono, responder, reagir) {
   const p = config.prefixo;
   const cfg = lerConfig();
   if (!cfg.vips) cfg.vips = [];
