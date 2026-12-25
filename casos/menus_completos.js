@@ -64,21 +64,31 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
     const tituloUser = u.titulo || 'Recém-Transformado';
     const cargoUser = detectarCargo(msg, remetente);
     const saldoUser = fmtNum(u.sangue || 0);
-    const temas = getTemasMenu2(p);
 
     const textoMenu =
-      `╔══════════════════════╗\n` +
-      `     🦇 *${nomeBot}* 🦇\n` +
-      `╚══════════════════════╝\n\n` +
+      `🦇 *${nomeBot}* 🦇\n\n` +
       `👤 *Usuário:* ${nomeUser}\n` +
       `🏷️ *Título:* _${tituloUser}_\n` +
       `🛡️ *Cargo:* *${cargoUser}*\n` +
       `🩸 *Saldo:* *${saldoUser} 🩸*\n\n` +
-      `📌 *ATALHOS & SUPORTE:*\n` +
-      `• *${p}allium [dúvida]* _(Assistente IA)_\n` +
-      `• *${p}menu2* _(Menu limpo por categoria)_\n` +
-      `• *${p}menuvip* 👑 | *${p}menuadm* | *${p}menudono*\n\n` +
-      Object.values(temas).map(t => `*${t.titulo}*\n${t.itens}`).join('\n\n');
+      `📌 *MENUS & EXTENSÕES:*\n` +
+      `• *${p}menu2* _(Brincadeiras, RPG, Clãs, Pets & Cassino)_\n` +
+      `• *${p}allium [dúvida]* _(Assistente Inteligente)_\n` +
+      `• *${p}menuvip* 👑 | *${p}menuadm* 🛡️ | *${p}menudono* 🔱\n\n` +
+      `🎧 *MÍDIA & DOWNLOADS:*\n` +
+      `• *${p}play [música]* | *${p}spotify [link/nome]*\n` +
+      `• *${p}tt [link]* | *${p}ig [link]* | *${p}yt [link]*\n` +
+      `• *${p}capa* | *${p}vinil* | *${p}ytbusca [termo]*\n\n` +
+      `🖼️ *FIGURINHAS & UTILIDADES:*\n` +
+      `• *${p}s* _(Figurinha)_ | *${p}toimg* _(Figurinha -> Foto)_\n` +
+      `• *${p}figtexto* | *${p}meme* | *${p}analisarfig*\n` +
+      `• *${p}tts [texto]* _(Voz)_ | *${p}qr [texto]* | *${p}encurtar [link]*\n` +
+      `• *${p}traduzir [idioma] [texto]* | *${p}resumir* | *${p}corrigir*\n` +
+      `• *${p}calc [conta]* | *${p}cronometro [seg]* | *${p}afk* | *${p}lembrete*\n\n` +
+      `🔎 *CONSULTAS, CLIMA & LIVROS:*\n` +
+      `• *${p}previsao [cidade]* | *${p}amanha [cidade]* | *${p}clima5 [cidade]*\n` +
+      `• *${p}livro [nome]* _(PDF)_ | *${p}letra [música]* | *${p}dicionario [palavra]*\n` +
+      `• *${p}brawl [tag]* | *${p}roblox [user]* | *${p}wiki* | *${p}cep* | *${p}cotacao* | *${p}feriados*`;
 
     if (sock) {
       let urlFotoMenu = null;
@@ -97,7 +107,8 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
 
       if (urlFotoMenu) {
         try {
-          await sock.sendMessage(from, { image: { url: urlFotoMenu }, caption: '🦇 *' + nomeBot + '* — _' + tituloUser + '_ (' + cargoUser + ')' }, { quoted: msg });
+          await sock.sendMessage(from, { image: { url: urlFotoMenu }, caption: textoMenu }, { quoted: msg });
+          return true;
         } catch {}
       }
     }
