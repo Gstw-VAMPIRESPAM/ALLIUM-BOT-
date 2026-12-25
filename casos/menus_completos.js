@@ -34,26 +34,22 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
   }
 
   if (comando === 'menu2') {
-    const arg = rawTxt.replace(/^\S+\s*/, '').trim().toLowerCase();
-    const temas = getTemasMenu2(p);
-    if (arg) {
-      const achado = Object.values(temas).find(t => t.alias.includes(arg));
-      if (achado) return responder(`🦇 *${nomeBot} — ${achado.titulo}*\n\n${achado.itens}`);
-    }
     MENU2_PEND.set(chaveM2, Date.now());
     return responder(
-      `🦇 *${nomeBot} — MENU POR CATEGORIAS*\n` +
+      `🦇 *${nomeBot} — EXTENSÕES POR CATEGORIA*\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━\n` +
       `_Escolha um tema abaixo (responda de *${p}1* a *${p}9*):_\n\n` +
-      `*${p}1* ➔ 🩸 Economia, Cofre & Progressão\n` +
-      `*${p}2* ➔ 🏰 Clãs, Territórios & Guerras\n` +
-      `*${p}3* ➔ 🐾 Familiares (20 Pets Evolutivos)\n` +
-      `*${p}4* ➔ ⚔️ Combate, Boss & Habilidades de Anime\n` +
-      `*${p}5* ➔ 🎰 Cassino, Loteria & Duelos PvP\n` +
-      `*${p}6* ➔ 🛡️ Loja, Mercado Clandestino & Relíquias\n` +
-      `*${p}7* ➔ 🎮 Jogos, Casamento & Correio Anônimo\n` +
-      `*${p}8* ➔ 🎧 Mídia, Downloads & Utilitários\n` +
-      `*${p}9* ➔ 🔎 Consultas, Clima, Livros & IA\n\n` +
-      `👉 _Responda *${p}1* a *${p}9* (ou *${p}menu2 anime*)!_`
+      `*${p}1* ➔ 🩸 Economia, Cofre & Progressão\n\n` +
+      `*${p}2* ➔ 🏰 Clãs, Territórios & Guerras\n\n` +
+      `*${p}3* ➔ 🐾 Familiares (20 Pets Evolutivos)\n\n` +
+      `*${p}4* ➔ ⚔️ Combate, Boss & Habilidades de Anime\n\n` +
+      `*${p}5* ➔ 🎰 Cassino, Loteria & Duelos PvP\n\n` +
+      `*${p}6* ➔ 🛡️ Loja, Mercado Clandestino & Relíquias\n\n` +
+      `*${p}7* ➔ 🎮 Jogos, Casamento & Correio Anônimo\n\n` +
+      `*${p}8* ➔ 🎧 Mídia, Downloads & Utilitários\n\n` +
+      `*${p}9* ➔ 🔎 Consultas, Clima, Livros & IA\n` +
+      `━━━━━━━━━━━━━━━━━━━━━━\n` +
+      `👉 _Digite *${p}1* até *${p}9* para abrir a categoria!_`
     );
   }
 

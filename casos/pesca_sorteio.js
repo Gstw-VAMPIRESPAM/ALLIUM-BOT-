@@ -16,9 +16,26 @@ const PEIXES = [
 ];
 
 const PALAVRAS_ANAGRAMA = [
-  'VAMPIRO', 'ECLIPSE', 'DRACULA', 'SOMBRAS', 'CASSINO', 'TESOURO',
-  'RELIQUIA', 'ALQUIMIA', 'MORCEGO', 'FEITICO', 'MISTERIO', 'COROA',
-  'ABISMO', 'IMORTAL', 'SANGUE', 'LENDARIO', 'GUARDIAO', 'CASTELO'
+  { p: 'COROA', dif: 'Fácil', base: 2000 },
+  { p: 'ABISMO', dif: 'Média', base: 3000 },
+  { p: 'SANGUE', dif: 'Média', base: 3000 },
+  { p: 'VAMPIRO', dif: 'Difícil', base: 4500 },
+  { p: 'ECLIPSE', dif: 'Difícil', base: 4500 },
+  { p: 'DRACULA', dif: 'Difícil', base: 4500 },
+  { p: 'SOMBRAS', dif: 'Difícil', base: 4500 },
+  { p: 'CASSINO', dif: 'Difícil', base: 4500 },
+  { p: 'TESOURO', dif: 'Difícil', base: 4500 },
+  { p: 'MORCEGO', dif: 'Difícil', base: 4500 },
+  { p: 'FEITICO', dif: 'Difícil', base: 4500 },
+  { p: 'IMORTAL', dif: 'Difícil', base: 4500 },
+  { p: 'CASTELO', dif: 'Difícil', base: 4500 },
+  { p: 'RELIQUIA', dif: 'Extrema', base: 6500 },
+  { p: 'ALQUIMIA', dif: 'Extrema', base: 6500 },
+  { p: 'MISTERIO', dif: 'Extrema', base: 6500 },
+  { p: 'LENDARIO', dif: 'Extrema', base: 6500 },
+  { p: 'GUARDIAO', dif: 'Extrema', base: 6500 },
+  { p: 'EQUILIBRIO', dif: 'Mítica', base: 8500 },
+  { p: 'LABIRINTO', dif: 'Mítica', base: 8500 }
 ];
 
 const ANAGRAMAS_ATIVOS = new Map();
@@ -55,30 +72,68 @@ async function comandoPescaSorteio({ sock, from, remetente, msg, comando, args, 
     );
   }
 
-  // 2. ANAGRAMA RELÂMPAGO (*anagrama | *palavra [chute])
+  // 2. ANAGRAMA RELÂMPAGO (30s com aviso ao terminar + recompensa por dificuldade/tempo)
   if (comando === 'anagrama' || comando === 'palavra') {
-    if (comando === 'anagrama') {
-      const orig = PALAVRAS_ANAGRAMA[crypto.randomInt(0, PALAVRAS_ANAGRAMA.length)];
-      let emb = orig.split('').sort(() => Math.random() - 0.5).join(' ');
-      if (emb.replace(/\s+/g, '') === orig) emb = orig.split('').reverse().join(' ');
-      ANAGRAMAS_ATIVOS.set(from, { orig, expira: Date.now() + 20000 });
-      return responder('🔤⚡ *ANAGRAMA RELÂMPAGO (20s)!*\nDesembaralhe as letras:\n\n👉 *' + emb + '*\n\nResponda com *' + p + 'palavra [sua resposta]*!');
-    }
-
     const a = ANAGRAMAS_ATIVOS.get(from);
-    if (!a || Date.now() > a.expira) {
-      ANAGRAMAS_ATIVOS.delete(from);
-      return responder('⏳ Nenhum anagrama ativo (ou tempo esgotado)! Inicie com *' + p + 'anagrama*.');
-    }
-    const chute = String(args[0] || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
-    if (chute !== a.orig) return responder('❌ Não é essa palavra! Continue tentando!');
+    const argChute = String(args[0] || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toUpperCase().trim();
 
+    if (comando === 'anagrama' && !argChute) {
+      if (a && Date.now() < a.expira) {
+        const rest = Math.max(1, Math.ceil((a.expira - Date.now()) / 1000));
+        return responder('🔤 Já existe um anagrama ativo (*' + rest + 's* restantes)!\n👉 *' + a.emb + '*\nResponda com *' + p + 'palavra [resposta]* ou *' + p + 'anagrama [resposta]*!');
+      }
+      const item = PALAVRAS_ANAGRAMA[crypto.randomInt(0, PALAVRAS_ANAGRAMA.length)];
+      let emb = item.p.split('').sort(() => Math.random() - 0.5).join(' ');
+      if (emb.replace(/\s+/g, '') === item.p) emb = item.p.split('').reverse().join(' ');
+
+      const timer = setTimeout(() => {
+        const atual = ANAGRAMAS_ATIVOS.get(from);
+        if (atual && atual.orig === item.p) {
+          ANAGRAMAS_ATIVOS.delete(from);
+          sock.sendMessage(from, {
+            text: '⌛ *TEMPO ESGOTADO NO ANAGRAMA!*\n❌ Ninguém acertou a tempo. A palavra era: *' + item.p + '* (' + item.dif + ')'
+          }).catch(() => {});
+        }
+      }, 30000);
+
+      ANAGRAMAS_ATIVOS.set(from, { orig: item.p, dif: item.dif, base: item.base, emb, inicio: Date.now(), expira: Date.now() + 30000, timer });
+      return responder(
+        '🔤⚡ *ANAGRAMA RELÂMPAGO (30s)!*\n' +
+        '📊 *Dificuldade:* *' + item.dif + '* (' + item.p.length + ' letras)\n\n' +
+        '👉 *' + emb + '*\n\n' +
+        'Responda com *' + p + 'palavra [resposta]* ou *' + p + 'anagrama [resposta]*!'
+      );
+    }
+
+    if (!a || Date.now() > a.expira) {
+      if (a?.timer) clearTimeout(a.timer);
+      ANAGRAMAS_ATIVOS.delete(from);
+      return responder('⏳ Nenhum anagrama ativo (ou o tempo acabou)! Inicie com *' + p + 'anagrama*.');
+    }
+
+    if (!argChute || argChute !== a.orig) {
+      const rest = Math.max(1, Math.ceil((a.expira - Date.now()) / 1000));
+      return responder('❌ Não é essa palavra! Ainda restam *' + rest + 's*!');
+    }
+
+    clearTimeout(a.timer);
     ANAGRAMAS_ATIVOS.delete(from);
-    u.sangue = (u.sangue || 0) + 3000;
-    u.xp = (u.xp || 0) + 120;
+    const segs = Math.max(1, Math.round((Date.now() - a.inicio) / 1000));
+    const bonusVel = segs <= 8 ? 2000 : segs <= 15 ? 1000 : 300;
+    const totalGanho = a.base + bonusVel;
+
+    u.sangue = (u.sangue || 0) + totalGanho;
+    u.xp = (u.xp || 0) + 150;
     salvarDb(db);
+
     return sock.sendMessage(from, {
-      text: '🔤🎉 @' + remetente.split('@')[0] + ' desembaralhou *' + a.orig + '* e ganhou *+3.000 🩸* e *+120 XP*!',
+      text:
+        '🔤🎉 *ANAGRAMA DESEMBARALHADO!* (' + segs + 's)\n\n' +
+        '👑 *Vencedor:* @' + remetente.split('@')[0] + '\n' +
+        '📖 *Palavra:* *' + a.orig + '* _(' + a.dif + ')_\n' +
+        '🩸 *Prêmio Base:* +' + fmtNum(a.base) + ' 🩸\n' +
+        '⚡ *Bônus Velocidade:* +' + fmtNum(bonusVel) + ' 🩸\n' +
+        '💰 *TOTAL GANHO:* *+' + fmtNum(totalGanho) + ' 🩸* e *+150 XP*!',
       mentions: [remetente]
     }, { quoted: msg });
   }
