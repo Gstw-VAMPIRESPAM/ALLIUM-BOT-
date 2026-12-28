@@ -61,9 +61,21 @@ async function comandoPrevisaoHoje({ msg, comando, texto, responder, reagir }) {
       '&timezone=auto&forecast_days=2';
     const met = JSON.parse(execFileSync('curl', ['-4', '-s', '-L', '-k', '--max-time', '10', uMet], { encoding: 'utf8' }) || '{}');
 
-    const cur = met.current || {};
+        const cur = met.current || {};
     const day = met.daily || {};
     const hr = met.hourly || {};
+    if (ehAmanha) {
+      return responder(
+        "🌦️ *PREVISÃO DO TEMPO PARA AMANHÃ*\n" +
+        "📍 *Local:* " + lugar.nome + "\n\n" +
+        "📊 *Mín / Máx Amanhã:* ❄️ " + (day.temperature_2m_min?.[1] ?? "?") + "°C  |  🔥 " + (day.temperature_2m_max?.[1] ?? "?") + "°C\n" +
+        "☔ *Chance máx. de chuva:* *" + (day.precipitation_probability_max?.[1] ?? 0) + "%*\n\n" +
+        "🕒 *AO LONGO DE AMANHÃ:*\n" +
+        "🌅 *Manhã (09h):* " + (hr.temperature_2m?.[33] ?? "?") + "°C _(Chuva: " + (hr.precipitation_probability?.[33] ?? 0) + "%)_\n" +
+        "☀️ *Tarde (15h):* " + (hr.temperature_2m?.[39] ?? "?") + "°C _(Chuva: " + (hr.precipitation_probability?.[39] ?? 0) + "%)_\n" +
+        "🌙 *Noite (21h):* " + (hr.temperature_2m?.[45] ?? "?") + "°C _(Chuva: " + (hr.precipitation_probability?.[45] ?? 0) + "%)_"
+      );
+    }
 
     return responder(
       '🌦️ *PREVISÃO DO TEMPO PARA HOJE*\n' +

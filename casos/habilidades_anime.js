@@ -1,3 +1,4 @@
+const { lerDbRapido: _lerCache, salvarDbRapido: _salvarCache } = require("./cache_db");
 const fs = require('fs');
 const { ANIMES_P1 } = require('./animes_p1');
 const { ANIMES_P2 } = require('./animes_p2');
@@ -5,8 +6,8 @@ const { ANIMES_P3 } = require('./animes_p3');
 const { GOLPES_EXTRAS } = require('./animes_extras_golpes');
 const caminhoDb = './dados/usuarios.json';
 
-function lerDb() { return fs.existsSync(caminhoDb) ? JSON.parse(fs.readFileSync(caminhoDb)) : {}; }
-function salvarDb(db) { fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2)); }
+function lerDb() { return _lerCache(); }
+function salvarDb(db) { _salvarCache(db); }
 
 const ANIMES_CATALOGO = { ...ANIMES_P1, ...ANIMES_P2, ...ANIMES_P3 };
 for (const [id, extraHabs] of Object.entries(GOLPES_EXTRAS)) {

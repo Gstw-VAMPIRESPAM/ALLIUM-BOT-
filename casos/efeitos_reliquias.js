@@ -1,9 +1,10 @@
+const { lerDbRapido: _lerCache, salvarDbRapido: _salvarCache } = require("./cache_db");
 const fs = require('fs');
 const { TABELA_NIVEL_PET } = require('./familiares_dados');
 const caminhoDb = './dados/usuarios.json';
 
-function lerDb() { return fs.existsSync(caminhoDb) ? JSON.parse(fs.readFileSync(caminhoDb, 'utf8')) : {}; }
-function salvarDb(db) { fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2)); }
+function lerDb() { return _lerCache(); }
+function salvarDb(db) { _salvarCache(db); }
 
 function aplicarPassivasFamiliar(user, saldoAntes, saldoDepois) {
   const eq = Array.isArray(user.petsEquipados) ? user.petsEquipados : [];

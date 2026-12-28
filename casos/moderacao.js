@@ -28,45 +28,7 @@ async function verificarBloqueiosEMute(sock, msg, from, remetente, isDono, isSub
 }
 
 async function comandosModeracao(sock, msg, comando, args, texto, from, remetente, isDono, isSubdono, responder, reagir) {
-  if (comando === 'join' || comando === 'entrar') {
-    if (!ehDono && !msg?.key?.fromMe) return responder('🔱 Comando exclusivo do Dono!');
-    const _rawJoin = (msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || args.join(' ') || '').trim();
-    const _mCode = _rawJoin.match(/chat\.whatsapp\.com\/(?:invite\/)?([0-9A-Za-z_-]{18,28})/i);
-    if (!_mCode || !_mCode[1]) {
-      return responder('❌ Envie um link válido do WhatsApp! Ex: *' + config.prefixo + 'join https://whatsapp.com*');
-    }
-    try {
-      const resJoin = await sock.groupAcceptInvite(_mCode[1]);
-      const _gJoinId = String(resJoin || '').includes('@g.us') ? resJoin : (resJoin + '@g.us');
-      await responder('✅ *Entrei no grupo com sucesso!*');
-
-      if (!grupoTemTokenAtivo(_gJoinId)) {
-        const _pref = config.prefixo || '*';
-        setTimeout(async () => {
-          try {
-            await sock.sendMessage(_gJoinId, {
-              text:
-                '⚠️ *AVISO DE ATIVAÇÃO (30 SEGUNDOS)*\n\n' +
-                'Este grupo ainda *não possui um Token ativo* do Allium Bot!\n' +
-                '⏳ Vocês têm *30 segundos* para ativar uma chave com *' + _pref + 'ativartoken [CHAVE]*, caso contrário sairei automaticamente do grupo!'
-            });
-          } catch {}
-        }, 1500);
-
-        setTimeout(async () => {
-          try {
-            if (!grupoTemTokenAtivo(_gJoinId)) {
-              await sock.sendMessage(_gJoinId, { text: '⌛ *Tempo esgotado!* Nenhum token foi ativado neste grupo. Saindo automaticamente...' });
-              await sock.groupLeave(_gJoinId);
-            }
-          } catch {}
-        }, 31500);
-      }
-      return true;
-    } catch (e) {
-      return responder('❌ Não consegui entrar no grupo (link expirado, revogado ou fui removido anteriormente).');
-    }
-  }
+  
   const p = config.prefixo;
   const cfg = lerConfig();
   if (!cfg.vips) cfg.vips = [];

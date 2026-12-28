@@ -1,3 +1,4 @@
+const { lerDbRapido: _lerCache, salvarDbRapido: _salvarCache } = require("./cache_db");
 const { enviarFigDoGolpe } = require('./golpes_visuais');
 const crypto = require('crypto');
 const config = require('../config');

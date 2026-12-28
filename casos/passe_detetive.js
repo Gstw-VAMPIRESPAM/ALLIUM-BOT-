@@ -1,3 +1,4 @@
+const { lerDbRapido: _lerCache, salvarDbRapido: _salvarCache } = require("./cache_db");
 const fs = require('fs');
 const crypto = require('crypto');
 const config = require('../config');
@@ -37,8 +38,8 @@ function gerarCasoDetetiveIA() {
 
 const caminhoDb = './dados/usuarios.json';
 
-function lerDb() { return fs.existsSync(caminhoDb) ? JSON.parse(fs.readFileSync(caminhoDb)) : {}; }
-function salvarDb(db) { fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2)); }
+function lerDb() { return _lerCache(); }
+function salvarDb(db) { _salvarCache(db); }
 
 const PATAMARES_PASSE = [
   { nv: 1, xpReq: 500,    nome: '🩸 +25.000 Sangue', tipo: 'sangue', val: 25000 },

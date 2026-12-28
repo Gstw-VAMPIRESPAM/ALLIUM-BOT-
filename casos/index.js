@@ -206,8 +206,7 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   if (await comandoLetraPro({ msg, comando, texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) { _autoReagir(); return true; }
   if (await comandoNovidadesPack({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder, reagir })) { _autoReagir(); return true; }
   if (await comandoPrevisaoHoje({ msg, comando, texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) { _autoReagir(); return true; }
-  if (await comandoLetraFix({ msg, comando, texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) { _autoReagir(); return true; }
-  if (await comandoLivrosBusca({ sock, from, msg, comando, texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) { _autoReagir(); return true; }
+    if (await comandoLivrosBusca({ sock, from, msg, comando, texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) { _autoReagir(); return true; }
   // PLAY_PRIORIDADE
   if (await comandosPlay(sock, msg, comando, typeof texto !== "undefined" ? texto : "", from, msg.key.participant || msg.key.remoteJid || from, responder, reagir)) { _autoReagir(); return true; }
   const _remCC = msg.key.participant || msg.key.remoteJid || "";

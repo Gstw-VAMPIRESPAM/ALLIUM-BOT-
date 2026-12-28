@@ -310,12 +310,7 @@ async function comandosExtras(sock, msg, comando, args, texto, from, remetente, 
     const d = await (await fetch('https:' + B + B + 'wttr.in' + B + encodeURIComponent(c) + '?format=j1')).json();
     return responder('🌤️ *' + c.toUpperCase() + ':* ' + d.current_condition[0].temp_C + '°C | Umidade ' + d.current_condition[0].humidity + '%');
   }
-  if (comando === 'cotacao') {
-    const qtd = parseFloat(args[0]) || 1, cod = (args[1] || 'USD').toUpperCase();
-    const d = await (await fetch('https://awesomeapi.com.br' + cod + '-BRL')).json();
-    return d[cod + 'BRL'] ? responder('💱 *' + qtd + ' ' + cod + '* = *R$ ' + (qtd * parseFloat(d[cod + 'BRL'].bid)).toFixed(2) + '*') : responder('❌ Use USD, EUR ou BTC.');
-  }
-  if (comando === 'ppt') {
+    if (comando === 'ppt') {
     const esc = (args[0] || '').toLowerCase(), ops = ['pedra', 'papel', 'tesoura'];
     if (!ops.includes(esc)) return responder('✊ Use: *' + p + 'ppt pedra/papel/tesoura*');
     const bot = ops[crypto.randomInt(0, 3)];

@@ -1,3 +1,4 @@
+const { lerDbRapido: _lerCache, salvarDbRapido: _salvarCache } = require("./cache_db");
 const fs = require('fs');
 const crypto = require('crypto');
 const config = require('../config');

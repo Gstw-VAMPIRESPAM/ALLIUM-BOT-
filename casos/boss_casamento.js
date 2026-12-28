@@ -1,3 +1,4 @@
+const { lerDbRapido: _lerCache, salvarDbRapido: _salvarCache } = require("./cache_db");
 const fs = require('fs');
 const config = require('../config');
 const { fmtNum, parseValorAposta, ehDonoOuBot } = require('./parser_apostas');

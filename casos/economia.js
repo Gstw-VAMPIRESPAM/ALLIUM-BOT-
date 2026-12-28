@@ -1,16 +1,12 @@
+const { lerDbRapido: _lerCache, salvarDbRapido: _salvarCache } = require("./cache_db");
 const fs = require('fs');
 const crypto = require('crypto');
 const config = require('../config');
 const caminhoDb = './dados/usuarios.json';
 
-function carregarDb() {
-  if (!fs.existsSync(caminhoDb)) fs.writeFileSync(caminhoDb, JSON.stringify({}));
-  return JSON.parse(fs.readFileSync(caminhoDb));
-}
+function carregarDb() { return _lerCache(); }
 
-function salvarDb(db) {
-  fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2));
-}
+function salvarDb(db) { _salvarCache(db); }
 
 function getUsuario(db, id, nome) {
   if (!db[id]) {

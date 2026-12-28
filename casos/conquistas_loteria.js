@@ -1,11 +1,12 @@
+const { lerDbRapido: _lerCache, salvarDbRapido: _salvarCache } = require("./cache_db");
 const fs = require('fs');
 const crypto = require('crypto');
 const config = require('../config');
 const { fmtNum, parseValorAposta } = require('./parser_apostas');
 const caminhoDb = './dados/usuarios.json';
 
-function lerDb() { return fs.existsSync(caminhoDb) ? JSON.parse(fs.readFileSync(caminhoDb)) : {}; }
-function salvarDb(db) { fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2)); }
+function lerDb() { return _lerCache(); }
+function salvarDb(db) { _salvarCache(db); }
 
 const LISTA_CONQUISTAS = [
   { id: 'milionario', nome: '💰 Primeiro Milhão', desc: 'Acumular 1.000.000 🩸 na carteira', premio: 100000, check: u => (u.sangue || 0) >= 1000000 },
