@@ -28,7 +28,8 @@ async function comandosFigurinhas(sock, msg, comando, args, texto, from, remeten
   const gatilhosSom = ['som', 'fs', 'figsom'];
   const gatilhosEa = ['extrairaudio', 'ea', 'extrair'];
 
-  const quoted = msg.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+  const rawQ = msg?.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+  const quoted = rawQ?.ephemeralMessage?.message || rawQ?.viewOnceMessage?.message || rawQ?.viewOnceMessageV2?.message || rawQ;
   const isImagem = msg.message?.imageMessage || quoted?.imageMessage;
   const isVideo = msg.message?.videoMessage || quoted?.videoMessage;
   const isAudio = msg.message?.audioMessage || quoted?.audioMessage;

@@ -32,10 +32,10 @@ async function comandoMinasMissoes({ from, remetente, msg, comando, args, respon
     if (!db[remetente]) return responder('❌ Crie seu perfil primeiro!');
     const user = db[remetente];
     const aposta = parseValorAposta(args[0], user.sangue || 0);
-    const qtdBombas = Math.min(5, Math.max(1, parseInt(args[1], 10) || 2));
+    const qtdBombas = Math.min(6, Math.max(3, parseInt(args[1], 10) || 3));
 
     if (!aposta || aposta < 20 || aposta > (user.sangue || 0)) {
-      return responder('💣 Use: *' + p + 'minas [valor, %, ½ ou tudo] [1 a 5 bombas]*\nEx: *' + p + 'minas 500 2*');
+      return responder('💣 Use: *' + p + 'minas [valor, %, ½ ou tudo] [3 a 6 bombas]*\nEx: *' + p + 'minas 500 3*');
     }
 
     user.sangue -= aposta;
@@ -76,7 +76,7 @@ async function comandoMinasMissoes({ from, remetente, msg, comando, args, respon
     }
 
     j.abertas.add(casa);
-    const fator = 1 + (j.qtdBombas * 0.22);
+    const fator = 1 + (j.qtdBombas * 0.14);
     j.mult = Number((j.mult * fator).toFixed(2));
     const ganhoAtual = Math.floor(j.aposta * j.mult);
 

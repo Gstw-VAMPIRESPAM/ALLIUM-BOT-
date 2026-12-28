@@ -24,7 +24,7 @@ async function soltarDropNosGrupos(sock) {
   if (!cfg.brincadeiras) return;
 
   for (const [jid, ativo] of Object.entries(cfg.brincadeiras)) {
-    if (!ativo || !jid.endsWith('@g.us')) continue;
+    if (!ativo || !jid.endsWith('@g.us') || cfg.dropsOff?.[jid]) continue;
     const item = sortearRaridade();
     dropsAtivos[jid] = { raridade: item.nome, valor: item.valor, expira: Date.now() + (15 * 60 * 1000) };
 

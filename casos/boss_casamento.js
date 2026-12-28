@@ -4,10 +4,21 @@ const { fmtNum, parseValorAposta, ehDonoOuBot } = require('./parser_apostas');
 const { CATALOGO_HABS, syncStatusCombate, barraVisual, lerDb, salvarDb } = require('./habilidades_anime');
 
 const BOSS_POOL = [
-  { nome: '⛩️ Sukuna: Rei das Maldições', hpMax: 15000, recompensa: 5000000 },
-  { nome: '🧛 Drácula: Senhor de Valáquia', hpMax: 12000, recompensa: 3500000 },
-  { nome: '🐜 Rei Meruem (Pós-Rosa)', hpMax: 18000, recompensa: 7500000 },
-  { nome: '🐉 Antares: Monarca da Destruição', hpMax: 22000, recompensa: 10000000 }
+  { nome: '👹 Sukuna, Rei das Maldições', hpMax: 18000, recompensa: 120000, xp: 600 },
+  { nome: '🧛‍♂️ Drácula, Senhor de Valáquia', hpMax: 15000, recompensa: 95000, xp: 500 },
+  { nome: '🐜 Meruem, Rei das Formigas Quimera', hpMax: 22000, recompensa: 150000, xp: 750 },
+  { nome: '🐉 Antares, Monarca da Destruição', hpMax: 30000, recompensa: 220000, xp: 1000 },
+  { nome: '👁️ Madara Uchiha (Rikudou)', hpMax: 28000, recompensa: 200000, xp: 950 },
+  { nome: '🦋 Sosuke Aizen (Hogyoku)', hpMax: 26000, recompensa: 185000, xp: 900 },
+  { nome: '🩸 Muzan Kibutsuji, Rei Demônio', hpMax: 20000, recompensa: 135000, xp: 680 },
+  { nome: '🐲 Kaido das Cem Feras', hpMax: 32000, recompensa: 240000, xp: 1100 },
+  { nome: '♾️ Satoru Gojo (Vazio Roxo)', hpMax: 25000, recompensa: 175000, xp: 850 },
+  { nome: '🌑 Shadow (I Am Atomic)', hpMax: 35000, recompensa: 280000, xp: 1250 },
+  { nome: '💀 Ainz Ooal Gown, Rei Feiticeiro', hpMax: 29000, recompensa: 210000, xp: 980 },
+  { nome: '🔥 Zeref Dragneel, Mago Negro', hpMax: 23000, recompensa: 160000, xp: 780 },
+  { nome: '⚡ Gilgamesh, Rei dos Heróis', hpMax: 27000, recompensa: 195000, xp: 920 },
+  { nome: '🗡️ Alucard (Restrição Zero)', hpMax: 34000, recompensa: 260000, xp: 1200 },
+  { nome: '👑 Rei Demônio Primordial', hpMax: 40000, recompensa: 350000, xp: 1500 }
 ];
 
 const BOSS_ATIVOS = new Map();

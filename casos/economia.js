@@ -75,7 +75,8 @@ function checarConquistas(user) {
 async function comandosEconomia(sock, msg, comando, args, texto, from, remetente, nomeUsuario, responder, reagir) {
   const db = carregarDb();
   const user = getUsuario(db, remetente, nomeUsuario);
-  user.xp += 10;
+  const _multCoroa = 1 + (Math.min(5, user.coroas || 0) * 0.20);
+  user.xp += Math.round(10 * _multCoroa);
   if (user.xp >= user.nivel * 100) {
     user.nivel += 1;
     user.xp = 0;
@@ -90,17 +91,30 @@ async function comandosEconomia(sock, msg, comando, args, texto, from, remetente
   }
 
   switch (comando) {
-    case 'perfil':
-      await reagir('🧄');
-      await responder('🧛 *PERFIL NO ' + config.nomeBot.toUpperCase() + '*\n\n' +
-        '👤 *Nome:* ' + user.nome + '\n' +
-        '🎖️ *Título:* ' + (user.titulo || 'Recém-Transformado') + '\n' +
-        '⭐ *Nível:* ' + user.nivel + ' (' + user.xp + '/' + (user.nivel * 100) + ' XP)\n' +
-        '🩸 *Gotas de Sangue:* ' + user.sangue + '\n' +
-        '📊 *ESTATÍSTICAS GERAIS DE CASSINO:*\n' +
-      '   🎯 Total de Apostas: ' + (user.totalApostas || 0) + ' | 🎰 Total Jackpots: ' + (user.totalJackpots || 0) + '\n' +
-      '   🏆 Recorde Vitórias: ' + (user.maxVitoriasSeguidas || user.vitoriasSeguidas || 0) + 'x | 💀 Recorde Derrotas: ' + (user.maxDerrotasSeguidas || user.derrotasSeguidas || 0) + 'x' + avisoNivel);
+        case 'perfil': {
+      await reagir('🧛');
+      const f = (n) => Number(n || 0).toLocaleString('pt-BR');
+      const eqP = Array.isArray(user.petsEquipados) && user.petsEquipados.length ? user.petsEquipados.map(x => x.nome + ' (Nv.' + x.nivel + ')').join(', ') : 'Nenhum';
+      await responder(
+        '╔══「 🧛 *PERFIL VAMPÍRICO* 」══╗\n' +
+        '║ 👤 *Nome:* ' + user.nome + '\n' +
+        '║ 🎖️ *Título:* _' + (user.titulo || 'Recém-Transformado') + '_\n' +
+        '║ ⭐ *Nível:* *' + user.nivel + '* (' + user.xp + '/' + (user.nivel * 100) + ' XP)\n' +
+        '╚════════════════════════╝\n\n' +
+        '💰 *PATRIMÔNIO*\n' +
+        '• 👛 Carteira: *' + f(user.sangue) + ' 🩸*\n' +
+        '• 🔐 Cofre: *' + f(user.cofrePessoal) + ' 🩸*\n' +
+        '• 🏦 Investido: *' + f(user.investido) + ' 🩸*\n\n' +
+        '⚔️ *CLÃ, PETS & COMBATE*\n' +
+        '• 🏰 Clã: *' + (user.cla || 'Sem clã') + '* | 💍 Cônjuge: ' + (user.conjuge ? 'Casado(a)' : 'Solteiro(a)') + '\n' +
+        '• 🐾 Familiar: ' + eqP + '\n' +
+        '• 🏆 Vitórias PvP: *' + (user.vitoriasPvp || 0) + '* | 👑 Coroas: *' + Math.min(5, user.coroas || 0) + '/5*\n\n' +
+        '🎰 *CASSINO*\n' +
+        '• 🎯 Apostas: ' + (user.totalApostas || 0) + ' | 🎰 Jackpots: ' + (user.totalJackpots || 0) + '\n' +
+        '• 🔥 Recorde Vitórias: ' + (user.maxVitoriasSeguidas || user.vitoriasSeguidas || 0) + 'x | 💀 Derrotas: ' + (user.maxDerrotasSeguidas || user.derrotasSeguidas || 0) + 'x' + avisoNivel
+      );
       return true;
+    }
 
     case 'diario':
     case 'daily':
@@ -112,17 +126,32 @@ async function comandosEconomia(sock, msg, comando, args, texto, from, remetente
       await responder('🩸 *OFERENDA RECEBIDA!* Ganhou *+300 🩸*!\nSaldo: *' + user.sangue + ' 🩸*' + avisoNivel);
       return true;
 
-    case 'caçar':
+    
+        case 'caçar':
     case 'cacar':
-    case 'trabalhar':
-      if (Date.now() - (user.ultimoTrabalho || 0) < 45000) return responder('⏳ Aguarde 45 segundos antes de caçar novamente!');
-      await reagir('🧄');
-      const ganho = crypto.randomInt(60, 220);
+    case 'trabalhar': {
+      const eq = Array.isArray(user.petsEquipados) ? user.petsEquipados : [];
+      const { lerCfgRapido } = require("./cache_db"); const _cE = lerCfgRapido(); const _stE = remetente.includes(config.numeroDono) || remetente.includes(config.lidDono) || (_cE.subdonos || []).includes(remetente); const cdBase = _stE ? 15000 : (eq.some(x => x.id === 'gargula') ? 600000 : 900000);
+      if (Date.now() - (user.ultimoTrabalho || 0) < cdBase) {
+        const _msR = cdBase - (Date.now() - user.ultimoTrabalho); const _tR = _msR < 60000 ? Math.ceil(_msR / 1000) + " seg" : Math.ceil(_msR / 60000) + " min"; return responder("⏳ Aguarde *" + _tR + "* antes de caçar novamente!");
+      }
+      await reagir('🦇');
+      const nv = user.nivel || 1;
+      const base = crypto.randomInt(300, 700) + (Math.min(100, nv) * crypto.randomInt(90, 180));
+      let mult = 1;
+      const tags = [];
+      if ((user.chicotes || 0) > 0) { user.chicotes -= 1; mult += 0.50; tags.push('🪢 Chicote +50%'); }
+      if (user.conjuge) { mult += 0.15; tags.push('💍 Aliança +15%'); }
+      if (user.profissao === '2') { mult += 0.25; tags.push('🏺 Caçador +25%'); }
+      if (eq.some(x => x.id === 'pantera')) { mult += 0.15; tags.push('🐆 Pantera +15%'); }
+      if (user.debuffPunicaoAte && Date.now() < user.debuffPunicaoAte) { mult *= 0.5; tags.push("⚖️ Debuff Punição -50%"); }
+      const ganho = Math.floor(base * mult);
       user.sangue += ganho;
       user.ultimoTrabalho = Date.now();
       salvarDb(db);
-      await responder('🦇 Você caçou na noite e coletou *' + ganho + ' 🩸*!\nSaldo: *' + user.sangue + ' 🩸*' + avisoNivel);
+      await responder('🦇 *CAÇADA NOTURNA (Nv.' + nv + ')*\n🩸 Você caçou e coletou *+' + ganho.toLocaleString('pt-BR') + ' 🩸*!' + (tags.length ? '\n✨ _' + tags.join(' • ') + '_' : '') + '\n💰 Saldo: *' + user.sangue.toLocaleString('pt-BR') + ' 🩸*' + avisoNivel);
       return true;
+    }
 
     case 'apostar':
       const valor = parseInt(args[0]);

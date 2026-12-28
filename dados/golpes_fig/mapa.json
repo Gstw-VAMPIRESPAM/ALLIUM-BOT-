@@ -1,0 +1,18 @@
+{
+  "M5": {
+    "webp": "dados/golpes_fig/M5.webp",
+    "audio": "dados/golpes_fig/M5.ogg",
+    "sha": null
+  },
+  "S12": {
+    "webp": "dados/golpes_fig/S12.webp",
+    "audio": "dados/golpes_fig/S12.ogg",
+    "sha": null
+  },
+  "J11": {
+    "webp": "dados/golpes_fig/J11.webp",
+    "audio": "dados/golpes_fig/J11.ogg",
+    "sha": "ayiB0DQhX1ZopqimjKPvKj5txNmRivr39YLF+zt/HWc=",
+    "len": 736332
+  }
+}

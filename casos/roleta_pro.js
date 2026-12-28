@@ -16,6 +16,49 @@ const TABELA_RR = {
   5: [5.50]
 };
 
+function renderTambor(rodadasVazias) {
+  const slots = [];
+  for (let i = 0; i < 6; i++) slots.push(i < rodadasVazias ? '💨' : '❓');
+  return '[ ' + slots.join(' | ') + ' ]';
+}
+
+function aplicarDerrotaRR(user, aposta) {
+  let extra = '';
+  let devolvido = 0;
+  if ((user.pactos || 0) > 0) {
+    user.pactos -= 1;
+    devolvido += Math.floor(aposta * 0.5);
+    extra += '\n📜 *Pacto de Sangue* devolveu *+' + fmtNum(devolvido) + ' 🩸*!';
+  }
+  const eq = Array.isArray(user.petsEquipados) ? user.petsEquipados : [];
+  if (eq.some(x => x.id === 'banshee')) {
+    const rec = Math.floor((aposta - devolvido) * 0.15);
+    devolvido += rec;
+    extra += '\n👻 *Banshee* recuperou *+' + fmtNum(rec) + ' 🩸*!';
+  }
+  user.sangue = (user.sangue || 0) + devolvido;
+  if (user.sangue === 0) user.vezesZerado = (user.vezesZerado || 0) + 1;
+  user.totalApostas = (user.totalApostas || 0) + 1;
+  user.derrotasSeguidas = (user.derrotasSeguidas || 0) + 1;
+  user.vitoriasSeguidas = 0;
+  user.jackpotsSeguidos = 0;
+  return extra;
+}
+
+function aplicarVitoriaRR(user, aposta, lucroAtual) {
+  let bonusPct = 0;
+  const eq = Array.isArray(user.petsEquipados) ? user.petsEquipados : [];
+  if (eq.some(x => x.id === 'ceifador')) bonusPct += 25;
+  if (eq.some(x => x.id === 'dragao')) bonusPct += 15;
+  const lucro = Math.floor(aposta * lucroAtual * (1 + bonusPct / 100));
+  user.sangue = (user.sangue || 0) + aposta + lucro;
+  user.totalApostas = (user.totalApostas || 0) + 1;
+  user.vitoriasSeguidas = (user.vitoriasSeguidas || 0) + 1;
+  user.derrotasSeguidas = 0;
+  user.rrSobrevividas = (user.rrSobrevividas || 0) + 1;
+  return { lucro, bonusPct };
+}
+
 async function comandoRoletaPro({ from, remetente, msg, comando, args, responder }) {
   const p = config.prefixo;
   const rawTxt = (msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || '').trim().toLowerCase();
@@ -30,30 +73,27 @@ async function comandoRoletaPro({ from, remetente, msg, comando, args, responder
 
       if (['sacar', 'parar', '2'].includes(limpo)) {
         SESSOES_RR.delete(chaveRR);
-        const lucro = Math.floor(ses.aposta * ses.lucroAtual);
-        user.sangue = (user.sangue || 0) + ses.aposta + lucro;
-        user.vitoriasSeguidas = (user.vitoriasSeguidas || 0) + 1;
-        user.derrotasSeguidas = 0;
+        const { lucro, bonusPct } = aplicarVitoriaRR(user, ses.aposta, ses.lucroAtual);
         salvarDb(db);
-        return responder('💰 *SAQUE REALIZADO!*\n📈 *Lucro (+' + Math.round(ses.lucroAtual * 100) + '%):* *+' + fmtNum(lucro) + ' 🩸*\n🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*');
+        return responder(
+          '💰 ━━「 *SAQUE NA ROLETA* 」━━ 💰\n\n' +
+          '🔫 *Tambor:* ' + renderTambor(ses.rodada) + '\n' +
+          '📈 *Lucro (+' + Math.round(ses.lucroAtual * 100) + '%):* *+' + fmtNum(lucro) + ' 🩸*' + (bonusPct ? ' _(+' + bonusPct + '% pet)_' : '') + '\n' +
+          '🏦 *Novo Saldo:* *' + fmtNum(user.sangue) + ' 🩸*'
+        );
       }
 
       const camarasRest = 6 - ses.rodada;
       if (crypto.randomInt(1, camarasRest + 1) <= ses.balas) {
         SESSOES_RR.delete(chaveRR);
-        let extra = '';
-        if ((user.pactos || 0) > 0) {
-          user.pactos -= 1;
-          const dev = Math.floor(ses.aposta * 0.5);
-          user.sangue = (user.sangue || 0) + dev;
-          extra = '\n📜 *Pacto de Sangue* devolveu *+' + fmtNum(dev) + ' 🩸*!';
-        }
+        const extra = aplicarDerrotaRR(user, ses.aposta);
         salvarDb(db);
-        user.derrotasSeguidas = (user.derrotasSeguidas || 0) + 1;
-        user.vitoriasSeguidas = 0;
-        user.jackpotsSeguidos = 0;
-        salvarDb(db);
-        return responder('💥 *BANG!! A BALA DISPAROU!* Perdeu *-' + fmtNum(ses.aposta) + ' 🩸*.' + extra);
+        return responder(
+          '💥 ━━「 *BANG!! DISPAROU!* 」━━ 💥\n\n' +
+          '🔫 *Câmara ' + (ses.rodada + 1) + '/6:* A bala de prata estava aqui!\n' +
+          '💀 *Perdeu:* *-' + fmtNum(ses.aposta) + ' 🩸*' + extra + '\n' +
+          '🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*'
+        );
       }
 
       ses.rodada += 1;
@@ -63,17 +103,24 @@ async function comandoRoletaPro({ from, remetente, msg, comando, args, responder
 
       if (ses.rodada >= maxRod) {
         SESSOES_RR.delete(chaveRR);
-        const lucro = Math.floor(ses.aposta * ses.lucroAtual);
-        user.sangue = (user.sangue || 0) + ses.aposta + lucro;
+        const { lucro, bonusPct } = aplicarVitoriaRR(user, ses.aposta, ses.lucroAtual);
         salvarDb(db);
-        return responder('🔥 *SOBREVIVEU A TODAS AS RODADAS!*\n🏆 *Lucro Máximo (+' + Math.round(ses.lucroAtual * 100) + '%):* *+' + fmtNum(lucro) + ' 🩸*\n🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*');
+        return responder(
+          '🔥 ━━「 *SOBREVIVEU A TUDO!* 」━━ 🔥\n\n' +
+          '🔫 *Tambor:* ' + renderTambor(ses.rodada) + '\n' +
+          '🏆 *Lucro Máximo (+' + Math.round(ses.lucroAtual * 100) + '%):* *+' + fmtNum(lucro) + ' 🩸*' + (bonusPct ? ' _(+' + bonusPct + '% pet)_' : '') + '\n' +
+          '🏦 *Novo Saldo:* *' + fmtNum(user.sangue) + ' 🩸*'
+        );
       }
 
+      const riscoProx = Math.round((ses.balas / (6 - ses.rodada)) * 100);
       return responder(
         '🔫 *CLICK!* Câmara ' + ses.rodada + ' vazia! (' + ses.balas + '/6 balas)\n' +
+        renderTambor(ses.rodada) + '\n\n' +
         '📈 *Lucro atual (+' + Math.round(ses.lucroAtual * 100) + '%):* *+' + fmtNum(Math.floor(ses.aposta * ses.lucroAtual)) + ' 🩸*\n' +
-        '🔥 *Próxima rodada (' + (ses.rodada + 1) + '/' + maxRod + '):* *+' + Math.round(listaM[ses.rodada] * 100) + '%*\n' +
-        '👉 Responda *1* (*' + p + 'puxar*) para continuar ou *2* (*' + p + 'sacar*) para parar!'
+        '⚠️ *Risco do próximo tiro:* *' + riscoProx + '%*\n' +
+        '🔥 *Próxima rodada (' + (ses.rodada + 1) + '/' + maxRod + '):* *+' + Math.round(listaM[ses.rodada] * 100) + '%*\n\n' +
+        '👉 Responda *1* (*' + p + 'puxar*) para arriscar ou *2* (*' + p + 'sacar*) para garantir!'
       );
     }
   }
@@ -86,8 +133,8 @@ async function comandoRoletaPro({ from, remetente, msg, comando, args, responder
   const saldo = user.sangue || 0;
   const aposta = comando === 'rrtudo' ? saldo : parseValorAposta(args[0], saldo);
 
-  if (!aposta || aposta < 1 || aposta > saldo) {
-    return responder('🔫 Use: *' + p + 'rr [valor/%/fração] [balas 1-5 ou aleatorio]*\nEx: *' + p + 'rr 70% 1* ou *' + p + 'rr 1/3 aleatorio*');
+  if (!aposta || aposta < 10 || aposta > saldo) {
+    return responder('🔫 Use: *' + p + 'rr [valor/%/fração] [balas 1-5 ou aleatorio]*\nEx: *' + p + 'rr 50% 1* ou *' + p + 'rrtudo 1*');
   }
 
   const argB = (comando === 'rrtudo' ? args[0] : args[1]) || '1';
@@ -95,27 +142,40 @@ async function comandoRoletaPro({ from, remetente, msg, comando, args, responder
 
   user.sangue -= aposta;
   if (crypto.randomInt(1, 7) <= balas) {
+    const extra = aplicarDerrotaRR(user, aposta);
     salvarDb(db);
-    return responder('💥 *BANG!!* A bala estava na 1ª câmara (' + balas + '/6 balas)!\n💀 Perdeu *-' + fmtNum(aposta) + ' 🩸*.');
+    return responder(
+      '💥 ━━「 *BANG!! NA 1ª CÂMARA!* 」━━ 💥\n\n' +
+      '🔫 *Tambor:* [ 💥 | ❓ | ❓ | ❓ | ❓ | ❓ ] (' + balas + '/6 balas)\n' +
+      '💀 *Perdeu:* *-' + fmtNum(aposta) + ' 🩸*' + extra + '\n' +
+      '🏦 *Saldo:* *' + fmtNum(user.sangue) + ' 🩸*'
+    );
   }
 
   const listaM = TABELA_RR[balas];
   const lucro1 = listaM[0];
   const maxRod = 6 - balas;
-  salvarDb(db);
 
   if (maxRod === 1) {
-    const lucro = Math.floor(aposta * lucro1);
-    user.sangue += aposta + lucro;
+    const { lucro, bonusPct } = aplicarVitoriaRR(user, aposta, lucro1);
     salvarDb(db);
-    return responder('🔫 *CLICK!* Sobreviveu às *5 balas*!\n🏆 *Lucro (+550%):* *+' + fmtNum(lucro) + ' 🩸*!');
+    return responder(
+      '🔫 *CLICK!* Sobreviveu às *5 balas*!\n' +
+      '🏆 *Lucro (+550%):* *+' + fmtNum(lucro) + ' 🩸*' + (bonusPct ? ' _(+' + bonusPct + '% pet)_' : '') + '!\n' +
+      '🏦 *Novo Saldo:* *' + fmtNum(user.sangue) + ' 🩸*'
+    );
   }
 
+  salvarDb(db);
+  const riscoProx = Math.round((balas / 5) * 100);
   SESSOES_RR.set(chaveRR, { aposta, balas, rodada: 1, lucroAtual: lucro1 });
+
   return responder(
     '🔫 *CLICK!* Câmara 1 vazia! (' + balas + '/6 balas)\n' +
+    renderTambor(1) + '\n\n' +
     '📈 *Lucro atual (+' + Math.round(lucro1 * 100) + '%):* *+' + fmtNum(Math.floor(aposta * lucro1)) + ' 🩸*\n' +
-    '🔥 *Próxima rodada (2/' + maxRod + '):* *+' + Math.round(listaM[1] * 100) + '%*\n' +
+    '⚠️ *Risco do próximo tiro:* *' + riscoProx + '%*\n' +
+    '🔥 *Próxima rodada (2/' + maxRod + '):* *+' + Math.round(listaM[1] * 100) + '%*\n\n' +
     '👉 Responda *1* (*' + p + 'puxar*) para continuar ou *2* (*' + p + 'sacar*) para pegar!'
   );
 }

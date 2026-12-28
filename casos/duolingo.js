@@ -191,7 +191,6 @@ async function processarInteracaoProfessor(sock, msg, from, remetente, body) {
     } else {
 
 
-cat << 'EOF' >> casos/duolingo.js
       const prompt = 'Você é um professor particular nativo de ' + prof.idioma + '. O aluno escreveu: "' + body + '". Corrija eventuais erros de gramática em português, mostre a forma natural em ' + prof.idioma + ' e faça uma pergunta curta em ' + prof.idioma + ' para continuar praticando.';
       const resp = await perguntarIA(prompt, null, 'professor');
       await sock.sendMessage(from, { text: '🎓 *Professor (' + prof.idioma + '):*\n\n' + resp }, { quoted: msg });

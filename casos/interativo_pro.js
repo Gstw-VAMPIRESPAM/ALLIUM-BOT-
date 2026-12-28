@@ -1,3 +1,4 @@
+const { perguntarIA } = require('./chaves_ia');
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -111,7 +112,7 @@ async function respostaInterativaPro(sock, msg, from, body) {
       parts.push({ inlineData: { mimeType: 'audio/ogg', data: buf.toString('base64') } });
     }
 
-    const resp = chamarGeminiMultimodal(parts);
+    const resp = (!imgAlvo && !figAlvo && !audAlvo) ? await perguntarIA(instrucao).catch(() => chamarGeminiMultimodal(parts)) : chamarGeminiMultimodal(parts);
     if (resp) {
       const arr = HIST_CHAT.get(from) || [];
       arr.push((config.nomeBot || 'Allium') + ': ' + resp.slice(0, 200));

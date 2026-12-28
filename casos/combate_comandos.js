@@ -1,3 +1,4 @@
+const { enviarFigDoGolpe } = require('./golpes_visuais');
 const config = require('../config');
 const { fmtNum } = require('./parser_apostas');
 const { ANIMES_CATALOGO, CATALOGO_HABS, syncStatusCombate, barraVisual, lerDb, salvarDb } = require('./habilidades_anime');
@@ -16,7 +17,7 @@ function renderAnimeCatalogo(bloco, user, p) {
   return txt;
 }
 
-async function comandoCombateAnime({ sock, from, remetente, msg, comando, args, responder }) {
+async function comandoCombateAnime({ sock, from, remetente, msg, comando, args, responder, alvoDireto = null }) {
   const p = config.prefixo;
   const rawTxt = (msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || '').trim();
   const chaveCat = from + '_' + remetente;
@@ -134,7 +135,7 @@ async function comandoCombateAnime({ sock, from, remetente, msg, comando, args, 
       return responder('✨ *' + hab.nome + '* ativada!\n❤️ *HP:* *' + user.hp + ' / 1.000* | ⚡ *Mana:* ' + user.mana + '/100');
     }
 
-    const alvoJid = msg?.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0] || msg?.message?.extendedTextMessage?.contextInfo?.participant;
+    const alvoJid = alvoDireto || msg?.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0] || msg?.message?.extendedTextMessage?.contextInfo?.participant;
     if (!alvoJid || alvoJid === remetente) return responder('🎯 Marque um alvo! Ex: *' + p + 'atacar ' + cod + ' @usuario*');
     if (!db[alvoJid]) db[alvoJid] = { nome: 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] };
     const alvo = db[alvoJid];
@@ -161,6 +162,7 @@ async function comandoCombateAnime({ sock, from, remetente, msg, comando, args, 
     }
 
     salvarDb(db);
+    await enviarFigDoGolpe(sock, from, cod, msg);
     return sock.sendMessage(from, {
       text:
         '💥 *ATAQUE EXECUTADO!*\n\n' +

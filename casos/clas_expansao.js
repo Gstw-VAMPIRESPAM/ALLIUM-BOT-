@@ -20,13 +20,21 @@ async function comandoClasExpansao({ sock, from, remetente, msg, comando, args, 
   const p = config.prefixo || '*';
   const sub = String(args[0] || '').toLowerCase();
 
-  // Subcomandos novos dentro de *cla: evoluir | buff | salario | sair | expulsar
   if (comando === 'cla' && ['evoluir', 'buff', 'salario', 'sair', 'expulsar'].includes(sub)) {
     const clas = lerClas();
     const db = lerDb();
     if (!db[remetente]) return responder('❌ Crie seu perfil primeiro!');
     const meu = acharClaDoMembro(clas, remetente);
-    if (!meu) return responder('🏰 Você não pertence a nenhum clã! Use *' + p + 'cla criar [Nome]* ou *' + p + 'cla entrar*.');
+
+    if (!meu) {
+      if (db[remetente].cla) {
+        const antigo = db[remetente].cla;
+        delete db[remetente].cla;
+        salvarDb(db);
+        if (sub === 'sair') return responder('🚪 Seu vínculo com o clã antigo (*' + antigo + '*) foi limpo!');
+      }
+      return responder('🏰 Você não pertence a nenhum clã! Use *' + p + 'cla criar [Nome]* ou *' + p + 'cla entrar*.');
+    }
 
     const { id, cla } = meu;
     if (!cla.nivel) cla.nivel = 1;
@@ -63,23 +71,25 @@ async function comandoClasExpansao({ sock, from, remetente, msg, comando, args, 
         'Todos os membros de *' + cla.nome + '* ganharam *+20% de Sorte e Lucro* por *30 minutos*!'
       );
     }
-
     if (sub === 'salario') {
-      if (Date.now() - (db[remetente].ultimoSalarioCla || 0) < 86400000) {
-        const h = Math.ceil((86400000 - (Date.now() - db[remetente].ultimoSalarioCla)) / 3600000);
-        return responder('⏳ Você já resgatou seu dividendo do clã hoje! Volte em *' + h + 'h*.');
+      const cdSal = 48 * 3600000;
+      if (Date.now() - (db[remetente].ultimoSalarioCla || 0) < cdSal) {
+        const hrs = Math.ceil((cdSal - (Date.now() - db[remetente].ultimoSalarioCla)) / 3600000);
+        return responder('⏳ O salário do clã só pode ser resgatado a cada *2 dias (48h)*! Volte em *' + hrs + 'h*.');
       }
-      const ganho = Math.max(5000, Math.floor((cla.cofre || 0) * 0.02) + cla.nivel * 10000);
+      const ganho = Math.min(250000, 10000 + (cla.nivel || 1) * 15000);
       db[remetente].ultimoSalarioCla = Date.now();
       db[remetente].sangue = (db[remetente].sangue || 0) + ganho;
       salvarDb(db);
-      return responder('💰🏰 *DIVIDENDO DO CLÃ RESGATADO!*\nVocê recebeu *+' + fmtNum(ganho) + ' 🩸* pela sua lealdade a *' + cla.nome + '* (Sede Nv.' + cla.nivel + ')!');
+      return responder('💰🏰 *SALÁRIO DO CLÃ RESGATADO (48h)!*\nVocê recebeu *+' + fmtNum(ganho) + ' 🩸* do fundo imperial de *' + cla.nome + '* (Sede Nv.' + cla.nivel + ')!');
     }
 
     if (sub === 'sair') {
       if (cla.lider === remetente) return responder('⚠️ O líder não pode sair sem dissolver o clã! Use *' + p + 'cla dissolver* se quiser apagar.');
       cla.membros = (cla.membros || []).filter(m => m !== remetente);
+      delete db[remetente].cla;
       salvarClas(clas);
+      salvarDb(db);
       return responder('🚪 Você saiu do clã *' + cla.nome + '*.');
     }
 
@@ -88,12 +98,13 @@ async function comandoClasExpansao({ sock, from, remetente, msg, comando, args, 
       const alvo = msg?.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0];
       if (!alvo || alvo === remetente) return responder('🎯 Marque o membro! Ex: *' + p + 'cla expulsar @usuario*');
       cla.membros = (cla.membros || []).filter(m => m !== alvo);
+      if (db[alvo]) delete db[alvo].cla;
       salvarClas(clas);
+      salvarDb(db);
       return sock.sendMessage(from, { text: '🚫 @' + alvo.split('@')[0] + ' foi expulso do clã *' + cla.nome + '*.', mentions: [alvo] }, { quoted: msg });
     }
   }
 
-  // Comando *sabotar @lider — Invasão de cofre entre clãs rivais!
   if (comando === 'sabotar') {
     const db = lerDb();
     const clas = lerClas();
@@ -102,7 +113,7 @@ async function comandoClasExpansao({ sock, from, remetente, msg, comando, args, 
     if (!meu) return responder('🏰 Você precisa pertencer a um clã para sabotar rivais!');
 
     if (Date.now() - (db[remetente].ultimaSabotagem || 0) < 3600000) {
-      const m = Math.ceil((3600000 - (Date.now() - db[remetente].ultimaSabotagem)) / 60000);
+      const m = Math.ceil((3600000 - (db[remetente].ultimaSabotagem)) / 60000);
       return responder('⏳ Seus espiões estão descansando! Aguarde *' + m + ' min*.');
     }
 
@@ -112,11 +123,11 @@ async function comandoClasExpansao({ sock, from, remetente, msg, comando, args, 
     if (!alvoClaObj || alvoClaObj.id === meu.id) return responder('⚠️ Escolha o líder de um clã inimigo!');
 
     db[remetente].ultimaSabotagem = Date.now();
-    const defesa = (alvoClaObj.cla.nivel || 1) * 0.04; // cada nível da sede reduz 4% da chance de invasão
+    const defesa = (alvoClaObj.cla.nivel || 1) * 0.04;
     const chanceSucesso = Math.max(0.15, 0.50 - defesa);
 
     if (Math.random() < chanceSucesso && (alvoClaObj.cla.cofre || 0) >= 10000) {
-      const pct = (Math.floor(Math.random() * 11) + 5) / 100; // 5% a 15%
+      const pct = (Math.floor(Math.random() * 11) + 5) / 100;
       const roubado = Math.floor(alvoClaObj.cla.cofre * pct);
       alvoClaObj.cla.cofre -= roubado;
       meu.cla.cofre = (meu.cla.cofre || 0) + roubado;

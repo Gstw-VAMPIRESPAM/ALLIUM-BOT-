@@ -1,3 +1,10 @@
+const { comandoAnagramaPro } = require("./anagrama_pro");
+const { comandoAntiMarcacaoComunicado } = require("./antimarcacao_comunicado");
+const { comandoPrestigioCd } = require("./prestigio_cd");
+const { comandoSangria } = require("./sangria");
+const { lerDbRapido, forcarBackupAgora } = require("./cache_db");
+const { comandoSubdonoPunicao, verificarPunicaoAtiva } = require('./subdono_punicao');
+const { comandoGolpesVisuais } = require('./golpes_visuais');
 const { comandoNovidadesUteis2 } = require('./novidades_uteis2');
 const { comandoVisualSpotifyEnquete } = require('./visual_spotify_enquete');
 const { comandoIneditosReais } = require('./ineditos_reais');
@@ -96,6 +103,66 @@ const cmdsVip = ['ia', 'grok', 'gemini', 'perguntar', 'ver', 'analisar', 'lerimg
 
 async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, responder, reagir) {
   
+  let _jaReagiu = false;
+  const _origReagir = reagir;
+  reagir = async (em) => { _jaReagiu = true; return _origReagir(em); };
+  const _autoReagir = () => {
+    if (_jaReagiu) return;
+    _jaReagiu = true;
+    let em = '🦇';
+    if (/^(apostar|slots|rr|rrtudo|21|minas|masmorra|porta|escolherbau|bomba|corrida|loteria|bolao)/.test(comando)) em = '🎰';
+    else if (/^(cla|territorios|dominar|rolardominio|saquearterritorio|guerra|aceitarguerra|guerrear|sabotar)/.test(comando)) em = '🏰';
+    else if (/^(atacar|golpe|duelopvp|boss|atacarboss|habilidades|vida|senzu|torneio|defender)/.test(comando)) em = '⚔️';
+    else if (/^(pescar|pesca|rankpesca)/.test(comando)) em = '🎣';
+    else if (/^(pet|caixapet|listapets|equiparpet|evoluirpet|coletarpet|urubudopix)/.test(comando)) em = '🐾';
+    else if (/^(loja|mercado|comprar|equipar|meustitulos|mochila|forjar|mercadonegro)/.test(comando)) em = '🛍️';
+    else if (/^(menu|menu2|ajuda|card|perfil|saldo|extrato|rank)/.test(comando)) em = '🩸';
+    else if (/^(termo|dueto|quarteto|quiz|rapido|detetive|anagrama|forca|velha)/.test(comando)) em = '🎮';
+    _origReagir(em).catch(() => {});
+  };
+
+  
+  const _remPun = msg.key.participant || msg.key.remoteJid || '';
+  const _cfgPun = lerConfig();
+  const _ehDonoPun = _remPun.includes(config.numeroDono) || (msg.key.participantAlt || '').includes(config.numeroDono) || _remPun.includes(config.lidDono) || msg.key.fromMe === true;
+  const _ehSubPun = (_cfgPun.subdonos || []).includes(_remPun);
+  if ((comando === "backup" || comando === "salvar") && _ehDonoPun) { forcarBackupAgora(); return responder("💾 *Backup manual concluído!* Cache salvo em usuarios.json, config_ativa.json e usuarios_backup.json."); }
+  if (comando === "sangria") { return await comandoSangria({ sock, from, remetente: _remPun, args, isDono: _ehDonoPun, isSubdono: _ehSubPun, responder }); }
+  if (from.endsWith("@g.us") && _cfgPun.sangrias?.[from]?.ativo) { comandoSangria({ sock, from, remetente: _remPun, args: ["_reg"], isDono: true, isSubdono: true, responder: () => {} }).catch(() => {}); }
+  if (await comandoAntiMarcacaoComunicado({ sock, from, remetente: _remPun, msg, comando, args: typeof args !== "undefined" ? args : [], texto: typeof texto !== "undefined" ? texto : "", isDono: _ehDonoPun, isSubdono: _ehSubPun, responder, reagir })) { _autoReagir(); return true; }
+  if (verificarPunicaoAtiva(_remPun, _ehDonoPun, _ehSubPun)) return;
+  if (await comandoSubdonoPunicao({ sock, from, remetente: _remPun, msg, comando, args: typeof args !== 'undefined' ? args : [], isDono: _ehDonoPun, isSubdono: _ehSubPun, responder, reagir })) { _autoReagir(); return; }
+
+  const _cmdsMidiaPv = [
+    's','sticker','fig','figurinha','f','toimg','togif','tovideo','roubarfig','rename','attp','ttp','qc','brat',
+    'play','play2','playvid','playvideo','musica','video','mp3','mp4','ytmp3','ytmp4','tiktok','tt','insta','ig','fb','kwai','pinterest','baixar','dl',
+    'bass','nightcore','slowed','esquilo','robo','reverso','estourar','grave','vinil','capa','capaaudio','audiosticker'
+  ];
+  try {
+    const _cfgPv = lerConfig();
+    const _remPv = msg.key.participant || msg.key.remoteJid || '';
+    const _pnPv = msg.key.participantAlt || msg.key.remoteJidAlt || '';
+    const _pvAtivo = Boolean(_cfgPv.pv?.[_remPv] || (_pnPv && _cfgPv.pv?.[_pnPv]));
+    if (from.endsWith('@g.us') && _pvAtivo && _cmdsMidiaPv.includes(comando)) {
+      const _destinoPv = (_pnPv && _pnPv.includes('@s.whatsapp.net')) ? _pnPv : _remPv;
+      const _origSend = sock.sendMessage.bind(sock);
+      sock = new Proxy(sock, {
+        get(target, prop) {
+          if (prop === 'sendMessage') {
+            return async (jid, content, options) => {
+              const ehMidia = content && (content.image || content.video || content.audio || content.sticker || content.document);
+              if (jid === from && ehMidia) {
+                return _origSend(_destinoPv, content);
+              }
+              return _origSend(jid, content, options);
+            };
+          }
+          return typeof target[prop] === 'function' ? target[prop].bind(target) : target[prop];
+        }
+      });
+    }
+  } catch {}
+  
     const _cmdsSangueBrinc = [
     'perfil','saldo','sangue','extrato','patrimonio','rank','top','diario','daily','streak','presenca','roleta','taro','oraculo',
     'cacar','caçar','pescar','pesca','bau','passe','resgatarpasse','conquistas','medalhas','missoes','resgatarmissoes','resgatarcodigo',
@@ -114,7 +181,7 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   ];
   if (from.endsWith('@g.us') && _cmdsSangueBrinc.includes(comando)) {
     try {
-      const _cfgBr = fs.existsSync('./dados/config_bot.json') ? JSON.parse(fs.readFileSync('./dados/config_bot.json', 'utf8')) : {};
+      const _cfgBr = fs.existsSync('./dados/config_ativa.json') ? JSON.parse(fs.readFileSync('./dados/config_ativa.json', 'utf8')) : {};
       const _brOff = _cfgBr?.grupos?.[from]?.brincadeiras === false || _cfgBr?.brincadeiras === false;
       if (_brOff) {
         return responder('🚫 *O modo Brincadeiras & Sangue está desativado neste grupo!*\n👉 Um admin pode ativar com *' + config.prefixo + 'brincadeiras on*.');
@@ -122,47 +189,44 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
     } catch {}
   }
 
-  const _jogosBloqueadosSelo = [
-    'caçar','cacar','trabalhar','apostar','roubar','assaltar','saquear',
-    'slots','cassino','cniquel','roletarussa','rr','tudoonada','blackjack','21',
-    'caraoucoroa','dadoaposta','apostadado','aviator','morcego','bau',
-    'quiz','akinator','duolingo','duovoz','velha','forca','vf','termo','bandeira','impostor','masmorra','dueloaposta'
-  ];
-  if (_jogosBloqueadosSelo.includes(comando)) {
+  const _cmdsLivresSelo = ["menu","menu2","ajuda","perfil","saldo","extrato","libertar","purificar","senzu","vida","hp","dono","relatorio","allium","cd","tempos"];
+  if (!_cmdsLivresSelo.includes(comando)) {
     try {
-      const _uDb = JSON.parse(require('fs').readFileSync('./dados/usuarios.json', 'utf8'));
-      const _rem = msg.key.participant || msg.key.remoteJid || '';
+      const _uDb = lerDbRapido();
+      const _rem = msg.key.participant || msg.key.remoteJid || "";
       const _u = _uDb[_rem];
       if (_u && _u.seladoAte && Date.now() < _u.seladoAte) {
         const _s = Math.ceil((_u.seladoAte - Date.now()) / 1000);
-        await reagir('✝️');
-        return responder('✝️ *VOCÊ ESTÁ SELADO POR UMA CRUZ!*\nTodos os jogos e apostas estão bloqueados por *' + _s + 's*.\n💧 Peça para alguém usar *' + config.prefixo + 'libertar @você*!');
+        await reagir("✝️");
+        return responder("✝️ *VOCÊ ESTÁ SELADO POR UMA CRUZ/TERÇO!*\nAções e apostas bloqueadas por *" + _s + "s*.\n💧 Peça *" + config.prefixo + "libertar @você*!");
       }
     } catch {}
   }
 
-  if (await comandoLetraPro({ msg, comando, texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
-  if (await comandoNovidadesPack({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder, reagir })) return true;
-  if (await comandoPrevisaoHoje({ msg, comando, texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
-  if (await comandoLetraFix({ msg, comando, texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
-  if (await comandoLivrosBusca({ sock, from, msg, comando, texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
+  if (await comandoLetraPro({ msg, comando, texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoNovidadesPack({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoPrevisaoHoje({ msg, comando, texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoLetraFix({ msg, comando, texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoLivrosBusca({ sock, from, msg, comando, texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) { _autoReagir(); return true; }
   // PLAY_PRIORIDADE
-  if (await comandosPlay(sock, msg, comando, typeof texto !== "undefined" ? texto : "", from, msg.key.participant || msg.key.remoteJid || from, responder, reagir)) return true;
+  if (await comandosPlay(sock, msg, comando, typeof texto !== "undefined" ? texto : "", from, msg.key.participant || msg.key.remoteJid || from, responder, reagir)) { _autoReagir(); return true; }
   const _remCC = msg.key.participant || msg.key.remoteJid || "";
-  if (await comandoContasCorreio({ sock, from, remetente: _remCC, msg, comando, args: typeof args !== "undefined" ? args : [], texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
-  if (await comandoExtrasIneditos({ sock, from, remetente: _remCC, msg, comando, responder, reagir })) return true;
-  if (await comandoNovasIdeias({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoContasCorreio({ sock, from, remetente: _remCC, msg, comando, args: typeof args !== "undefined" ? args : [], texto: typeof texto !== "undefined" ? texto : "", responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoExtrasIneditos({ sock, from, remetente: _remCC, msg, comando, responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoNovasIdeias({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   const _remCA = msg.key.participant || msg.key.remoteJid || "";
-  if (await comandoProfMercadoNegro({ sock, from, remetente: _remCA, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
-  if (await comandoClasTerritorios({ sock, from, remetente: _remCA, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
-  if (await comandoClasExpansao({ sock, from, remetente: _remCA, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
-  if (await comandoClasAcoes({ sock, from, remetente: _remCA, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
-  if (await comandoBlackjackPro({ from, remetente: _remCA, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
-  if (await comandoMinasMissoes({ from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
-  if (await comandoPetForja({ from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
-  if (await comandoAlliumHelper({ msg, comando, responder, reagir })) return true;
+  if (await comandoProfMercadoNegro({ sock, from, remetente: _remCA, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
+  if (await comandoClasTerritorios({ sock, from, remetente: _remCA, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
+  if (await comandoClasExpansao({ sock, from, remetente: _remCA, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
+  if (await comandoClasAcoes({ sock, from, remetente: _remCA, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
+  if (await comandoBlackjackPro({ from, remetente: _remCA, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
+  if (await comandoMinasMissoes({ from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
+  if (await comandoPetForja({ from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
+  if (await comandoPrestigioCd({ remetente: _remPun, msg, comando, args: typeof args !== "undefined" ? args : [], isDono: _ehDonoPun, isSubdono: _ehSubPun, responder })) { _autoReagir(); return true; }
+  if (await comandoAlliumHelper({ msg, comando, responder, reagir })) { _autoReagir(); return true; }
   const _remCmb = msg.key.participant || msg.key.remoteJid || "";
-  if (await comandoCombateAnime({ sock, from, remetente: _remCmb, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoGolpesVisuais({ sock, from, remetente: _remCmb, msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoCombateAnime({ sock, from, remetente: _remCmb, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   try {
     const _dbCmb = lerDb();
     if (_dbCmb[_remCmb]) {
@@ -178,49 +242,50 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
     }
   } catch {}
   const _remTB = msg.key.participant || msg.key.remoteJid || "";
-  if (await comandoUtilRapido({ sock, from, msg, comando, responder, reagir })) return true;
-  if (await comandoTermoJogo({ sock, from, remetente: _remTB, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoUtilRapido({ sock, from, msg, comando, responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoTermoJogo({ sock, from, remetente: _remTB, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   const _remBAC = msg.key.participant || msg.key.remoteJid || "";
-  if (await comandoBossCasamento({ sock, from, remetente: _remBAC, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
-  if (await comandoArenaPvp({ sock, from, remetente: _remBAC, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoBossCasamento({ sock, from, remetente: _remBAC, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
+  if (await comandoArenaPvp({ sock, from, remetente: _remBAC, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   const _remEG = msg.key.participant || msg.key.remoteJid || "";
-  if (await comandoEventosGrupo({ sock, from, remetente: _remEG, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoEventosGrupo({ sock, from, remetente: _remEG, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   const _remCL = msg.key.participant || msg.key.remoteJid || "";
-  if (await comandoConquistasLoteria({ sock, from, remetente: _remCL, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoConquistasLoteria({ sock, from, remetente: _remCL, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   const _remTB2 = msg.key.participant || msg.key.remoteJid || "";
-  if (await comandoTorneioBounty({ sock, from, remetente: _remTB2, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoTorneioBounty({ sock, from, remetente: _remTB2, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   const _remCR = msg.key.participant || msg.key.remoteJid || "";
-  if (await comandoCofreRoleta({ sock, from, remetente: _remCR, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoCofreRoleta({ sock, from, remetente: _remCR, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   const _remPD = msg.key.participant || msg.key.remoteJid || "";
-  if (await comandoPasseDetetive({ sock, from, remetente: _remPD, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoPasseDetetive({ sock, from, remetente: _remPD, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   const _remTV = msg.key.participant || msg.key.remoteJid || "";
-  if (await comandoTaroVaquinha({ sock, from, remetente: _remTV, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoTaroVaquinha({ sock, from, remetente: _remTV, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   const _remMB = msg.key.participant || msg.key.remoteJid || "";
-  if (await comandoMaldicaoBolao({ sock, from, remetente: _remMB, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoMaldicaoBolao({ sock, from, remetente: _remMB, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   const _remAS = msg.key.participant || msg.key.remoteJid || "";
-  if (await comandoArtefatosSagrados({ sock, from, remetente: _remAS, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoArtefatosSagrados({ sock, from, remetente: _remAS, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   const _remPS = msg.key.participant || msg.key.remoteJid || "";
-  if (await comandoPescaSorteio({ sock, from, remetente: _remPS, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
+  if (await comandoAnagramaPro({ sock, from, remetente: _remPS, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
+  if (await comandoPescaSorteio({ sock, from, remetente: _remPS, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   const _remIR = msg.key.participant || msg.key.remoteJid || "";
   const _remVSE = msg.key.participant || msg.key.remoteJid || "";
   const _remNU2 = msg.key.participant || msg.key.remoteJid || "";
-  if (await comandoNovidadesUteis2({ sock, from, remetente: _remNU2, msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) return true;
-  if (await comandoVisualSpotifyEnquete({ sock, from, remetente: _remVSE, msg, comando, responder, reagir })) return true;
-  if (await comandoIneditosReais({ sock, from, remetente: _remIR, msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) return true;
-  if (await comandoMenusCompletos({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder })) return true;
-  if (await comandoDuelosPvp({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
-  if (await comandoCassinoPro({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
-  if (await comandoInvestLeilao({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) return true;
-  if (await comandoCatboxCompactar({ sock, from, msg, comando, responder, reagir })) return true;
-  if (await comandoMecanicasExtras({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) return true;
-  if (await comandoNovidadesPack({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder, reagir })) return true;
-  if (await comandoPublicosNovos({ sock, from, msg, comando, responder, reagir })) return true;
-  if (await comandoIaVipNovos({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder, reagir })) return true;
-  if (await comandoVipPlus({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder, reagir })) return true;
-  if (await comandoBrawlTag({ sock, from, msg, comando, consulta: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
-  if (await comandoFortnitePt({ sock, from, msg, comando, consulta: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
-  if (await comandoAnalisarFig({ sock, from, msg, comando, responder, reagir })) return true;
-    if (await gerenciarProfessor({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, consulta: typeof texto !== "undefined" ? texto : "", responder, reagir })) return true;
+  if (await comandoNovidadesUteis2({ sock, from, remetente: _remNU2, msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoVisualSpotifyEnquete({ sock, from, remetente: _remVSE, msg, comando, responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoIneditosReais({ sock, from, remetente: _remIR, msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoMenusCompletos({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder })) { _autoReagir(); return true; }
+  if (await comandoDuelosPvp({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
+  if (await comandoCassinoPro({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
+  if (await comandoInvestLeilao({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
+  if (await comandoCatboxCompactar({ sock, from, msg, comando, responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoMecanicasExtras({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, args: typeof args !== "undefined" ? args : [], responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoNovidadesPack({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoPublicosNovos({ sock, from, msg, comando, responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoIaVipNovos({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoVipPlus({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoBrawlTag({ sock, from, msg, comando, consulta: typeof texto !== "undefined" ? texto : "", responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoFortnitePt({ sock, from, msg, comando, consulta: typeof texto !== "undefined" ? texto : "", responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoAnalisarFig({ sock, from, msg, comando, responder, reagir })) { _autoReagir(); return true; }
+    if (await gerenciarProfessor({ sock, from, remetente: (msg.key.participant || msg.key.remoteJid || ""), msg, comando, consulta: typeof texto !== "undefined" ? texto : "", responder, reagir })) { _autoReagir(); return true; }
   const remetente = msg.key.participant || msg.key.remoteJid;
   const senderPn = msg.key.participantAlt || msg.key.remoteJidAlt || '';
   const isGrupo = from.endsWith('@g.us');
@@ -311,7 +376,7 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
 
   if (await comandoOcultoRd(sock, msg, comando, args, isDono, isSubdono, responder, reagir)) return;
   if (await comandosModeracao(sock, msg, comando, args, texto, from, remetente, isDono, isSubdono, responder, reagir)) return;
-  if (await comandoAfk(sock, msg, comando, texto, from, remetente, nomeUsuario, responder, reagir)) return;
+  if (await comandoAfk(sock, msg, comando, texto, from, remetente, nomeUsuario, responder, reagir, isDono, isSubdono)) return;
   if (await comandosDropsECruz(sock, msg, comando, args, from, remetente, nomeUsuario, responder, reagir)) return;
   if (await comandosDuelo(sock, msg, comando, args, from, remetente, responder, reagir)) return;
   if (await comandosPesquisas(sock, msg, comando, texto, from, responder, reagir)) return;
@@ -330,13 +395,12 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   const _remRel = msg.key.participant || msg.key.remoteJid || "";
   let _saldoAntesRel = 0;
   try { _saldoAntesRel = JSON.parse(require("fs").readFileSync("./dados/usuarios.json","utf8"))[_remRel]?.sangue || 0; } catch {}
-  if (await aplicarReliquiasAntes({ sock, from, remetente: _remRel, msg, comando, responder })) return true;
+  if (await aplicarReliquiasAntes({ sock, from, remetente: _remRel, msg, comando, responder })) { _autoReagir(); return true; }
   const _resEco = await comandosEconomia(sock, msg, comando, args, texto, from, remetente, nomeUsuario, responder, reagir);
   if (_resEco) { aplicarReliquiasDepois(_remRel, _saldoAntesRel); return; }
   if (await comandosMercado(sock, msg, comando, args, texto, from, remetente, nomeUsuario, responder, reagir)) return;
   if (await comandoDoar(sock, msg, comando, args, from, remetente, responder, reagir)) return;
-  if (await comandosEconomia(sock, msg, comando, args, texto, from, remetente, nomeUsuario, responder, reagir)) return;
-  if (await comandosDiversao(sock, msg, comando, args, texto, from, nomeUsuario, responder, reagir)) return;
+    if (await comandosDiversao(sock, msg, comando, args, texto, from, nomeUsuario, responder, reagir)) return;
   if (await comandosGrupo(sock, msg, comando, args, texto, from, nomeUsuario, responder, reagir)) return;
   if (await comandosReconhecer(sock, msg, comando, texto, from, responder, reagir)) return;
   if (await comandosDuolingo(sock, msg, comando, args, texto, from, remetente, responder, reagir)) return;

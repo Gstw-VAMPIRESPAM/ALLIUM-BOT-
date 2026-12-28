@@ -6,7 +6,8 @@ const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 async function comandoAnalisarFig({ sock, from, msg, comando, responder, reagir }) {
   if (!['analisarfig', 'figinfo', 'infosticker', 'stickerinfo'].includes(comando)) return false;
 
-  const quoted = msg?.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+  const rawQ = msg?.message?.extendedTextMessage?.contextInfo?.quotedMessage;
+  const quoted = rawQ?.ephemeralMessage?.message || rawQ?.viewOnceMessage?.message || rawQ?.viewOnceMessageV2?.message || rawQ;
   const stickerMsg = quoted?.stickerMessage || msg?.message?.stickerMessage;
 
   if (!stickerMsg) {

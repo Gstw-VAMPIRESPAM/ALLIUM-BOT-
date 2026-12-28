@@ -1,3 +1,6 @@
+const { bonusPetDadoGuerra } = require("./clas_territorios");
+const crypto = require('crypto');
+const GUERRAS_ATIVAS = new Map();
 const fs = require('fs');
 const config = require('../config');
 const { fmtNum, parseValorAposta } = require('./parser_apostas');
@@ -10,7 +13,7 @@ function lerClas() { return fs.existsSync(caminhoClas) ? JSON.parse(fs.readFileS
 function salvarClas(c) { fs.writeFileSync(caminhoClas, JSON.stringify(c, null, 2)); }
 
 function getCotacoesAcoes() {
-  const ciclo = Math.floor(Date.now() / (30 * 60 * 1000)); // muda a cada 30 min
+  const ciclo = Math.floor(Date.now() / (30 * 60 * 1000));
   const calc = (base, salt) => {
     const osc = Math.sin(ciclo * salt) * 0.45 + Math.cos((ciclo + salt) * 1.7) * 0.25;
     return Math.max(100, Math.round(base * (1 + osc)));
@@ -26,9 +29,6 @@ function getCotacoesAcoes() {
 async function comandoClasAcoes({ sock, from, remetente, msg, comando, args, responder }) {
   const p = config.prefixo;
 
-  // ==========================================================
-  // 1. SISTEMA DE CLÃS (*cla criar | *cla entrar | *cla doar | *cla | *rankcla)
-  // ==========================================================
   if (comando === 'cla' || comando === 'clã' || comando === 'rankcla') {
     const db = lerDb();
     const clas = lerClas();
@@ -62,12 +62,12 @@ async function comandoClasAcoes({ sock, from, remetente, msg, comando, args, res
       salvarClas(clas);
       return responder('🏰 *CLÃ FUNDADO COM SUCESSO!*\n👑 *Clã:* *' + nomeCla + '*\n👉 Convide amigos com: *' + p + 'cla entrar ' + nomeCla + '*');
     }
-
     if (sub === 'entrar') {
       if (user.cla) return responder('⚠️ Você já está no clã *' + user.cla + '*.');
       const busca = args.slice(1).join(' ').trim().toLowerCase();
       const alvoCla = Object.values(clas).find(c => c.nome.toLowerCase().includes(busca));
       if (!busca || !alvoCla) return responder('❌ Clã não encontrado! Veja a lista em *' + p + 'rankcla*.');
+
       alvoCla.membros.push(remetente);
       user.cla = alvoCla.nome;
       salvarDb(db);
@@ -75,11 +75,57 @@ async function comandoClasAcoes({ sock, from, remetente, msg, comando, args, res
       return responder('🦇 Você entrou para o clã *' + alvoCla.nome + '*!');
     }
 
+    if (sub === 'nome' || sub === 'editar') {
+      if (!user.cla) return responder('❌ Você não pertence a nenhum clã.');
+      const keyAntiga = user.cla.toLowerCase();
+      const c = clas[keyAntiga];
+      if (!c) return responder('❌ Clã não encontrado.');
+      if (c.lider !== remetente) return responder('⚠️ Apenas o líder do clã pode alterar o nome!');
+
+      const novoNome = args.slice(1).join(' ').trim().slice(0, 25);
+      if (!novoNome) return responder('✏️ Digite o novo nome! Ex: *' + p + 'cla nome Novos Imortais*');
+      const novaKey = novoNome.toLowerCase();
+      if (novaKey !== keyAntiga && clas[novaKey]) return responder('❌ Já existe outro clã com esse nome!');
+
+      const nomeAntigo = c.nome;
+      c.nome = novoNome;
+      if (novaKey !== keyAntiga) {
+        clas[novaKey] = c;
+        delete clas[keyAntiga];
+      }
+      c.membros.forEach(membroId => {
+        if (db[membroId]) db[membroId].cla = novoNome;
+      });
+
+      salvarDb(db);
+      salvarClas(clas);
+      return responder('✅ O nome do clã *' + nomeAntigo + '* foi alterado para *' + novoNome + '*!');
+    }
+
+    if (sub === 'membros') {
+      if (!user.cla) return responder('❌ Você não pertence a nenhum clã.');
+      const c = clas[user.cla.toLowerCase()];
+      if (!c) return responder('❌ Clã não encontrado.');
+      if (c.lider !== remetente) return responder('⚠️ Apenas o líder do clã pode ver a lista de membros!');
+
+      let txt = '👥 *MEMBROS DO CLÃ: ' + c.nome.toUpperCase() + '*\n';
+      txt += '📊 *Total:* ' + c.membros.length + ' membro(s)\n\n';
+      c.membros.forEach((membroId, i) => {
+        const cargo = membroId === c.lider ? '👑 Líder' : '🦇 Membro';
+        const nomeUser = db[membroId]?.nome ? ' (' + db[membroId].nome + ')' : '';
+        txt += '*' + (i + 1) + '.* @' + membroId.split('@')[0] + nomeUser + ' — ' + cargo + '\n';
+      });
+
+      await sock.sendMessage(from, { text: txt, mentions: c.membros }, { quoted: msg });
+      return true;
+    }
+
     if (sub === 'doar') {
       if (!user.cla) return responder('❌ Você não pertence a nenhum clã.');
       const c = clas[user.cla.toLowerCase()];
       const val = parseValorAposta(args[1], user.sangue || 0);
       if (!val || val < 100 || val > (user.sangue || 0)) return responder('🩸 Digite um valor válido para doar ao cofre do clã!');
+
       user.sangue -= val;
       c.cofre = (c.cofre || 0) + val;
       salvarDb(db);
@@ -90,6 +136,9 @@ async function comandoClasAcoes({ sock, from, remetente, msg, comando, args, res
     if (sub === 'sair') {
       if (!user.cla) return responder('ℹ️ Você não está em nenhum clã.');
       const c = clas[user.cla.toLowerCase()];
+      if (c && c.lider === remetente) {
+        return responder('⚠️ O líder não pode sair sem dissolver o clã!\nUse *' + p + 'cla dissolver* se quiser apagar.');
+      }
       if (c) {
         c.membros = c.membros.filter(m => m !== remetente);
         if (!c.membros.length) delete clas[user.cla.toLowerCase()];
@@ -101,6 +150,26 @@ async function comandoClasAcoes({ sock, from, remetente, msg, comando, args, res
       return responder('🚪 Você saiu do clã *' + antigo + '*.');
     }
 
+    if (sub === 'dissolver') {
+      if (!user.cla) return responder('ℹ️ Você não está em nenhum clã.');
+      const keyCla = user.cla.toLowerCase();
+      const c = clas[keyCla];
+      if (!c) {
+        delete user.cla;
+        salvarDb(db);
+        return responder('ℹ️ Clã não encontrado, seu vínculo foi limpo.');
+      }
+      if (c.lider !== remetente) return responder('⚠️ Apenas o líder pode dissolver o clã!');
+
+      const nomeApagado = c.nome;
+      c.membros.forEach(membroId => {
+        if (db[membroId]) delete db[membroId].cla;
+      });
+      delete clas[keyCla];
+      salvarDb(db);
+      salvarClas(clas);
+      return responder('💥 O clã *' + nomeApagado + '* foi dissolvido com sucesso!');
+    }
     if (!user.cla) {
       return responder(
         '🏰 *SISTEMA DE CLÃS*\n\n' +
@@ -112,18 +181,23 @@ async function comandoClasAcoes({ sock, from, remetente, msg, comando, args, res
     }
 
     const meuCla = clas[user.cla.toLowerCase()];
-    return responder(
+    if (!meuCla) {
+      delete user.cla;
+      salvarDb(db);
+      return responder('⚠️ Seu clã antigo não existe mais.');
+    }
+
+    const painel =
       '🏰 *CLÃ: ' + meuCla.nome.toUpperCase() + '*\n\n' +
       '👑 *Líder:* @' + meuCla.lider.split('@')[0] + '\n' +
       '💰 *Cofre do Clã:* *' + fmtNum(meuCla.cofre || 0) + ' 🩸*\n' +
       '👥 *Membros:* ' + meuCla.membros.length + '\n\n' +
-      '👉 *' + p + 'cla doar [valor]* | *' + p + 'cla sair* | *' + p + 'rankcla*'
-    );
+      '👉 *' + p + 'cla doar [valor]* | *' + p + 'cla membros* | *' + p + 'cla nome [novo]* | *' + p + 'cla sair* | *' + p + 'rankcla*';
+
+    await sock.sendMessage(from, { text: painel, mentions: [meuCla.lider] }, { quoted: msg });
+    return true;
   }
 
-  // ==========================================================
-  // 2. BOLSA DE VALORES (*acoes | *compraracao [SIGLA] [qtd] | *venderacao [SIGLA] [qtd])
-  // ==========================================================
   if (['bolsa', 'acoes', 'mercadoacoes', 'compraracao', 'venderacao'].includes(comando)) {
     const db = lerDb();
     if (!db[remetente]) db[remetente] = { nome: msg.pushName || 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] };
@@ -165,40 +239,70 @@ async function comandoClasAcoes({ sock, from, remetente, msg, comando, args, res
     }
   }
 
-  // 3. GUERRA DE CLÃS (*guerra @lider_rival [valor do cofre])
-  if (comando === 'guerra' || comando === 'guerracla') {
-    const db = lerDb();
-    const clas = lerClas();
+    if (['guerra', 'guerracla', 'aceitarguerra', 'guerrear'].includes(comando)) {
+    const db = lerDb(), clas = lerClas();
     const user = db[remetente];
     if (!user?.cla) return responder('❌ Você precisa pertencer a um clã!');
-    const meuCla = clas[user.cla.toLowerCase()];
-    if (!meuCla || meuCla.lider !== remetente) return responder('👑 Apenas o líder do clã pode declarar guerra!');
+    const meuKey = user.cla.toLowerCase();
+    const meuCla = clas[meuKey];
+    if (!meuCla) return responder('❌ Clã não encontrado.');
 
-    const alvoJid = msg?.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0];
-    const alvoUser = alvoJid ? db[alvoJid] : null;
-    if (!alvoUser?.cla || alvoUser.cla.toLowerCase() === meuCla.nome.toLowerCase()) {
-      return responder('⚔️ Marque o líder de outro clã! Ex: *' + p + 'guerra @lider 10000*');
+    if (comando === 'guerra' || comando === 'guerracla') {
+      if (meuCla.lider !== remetente && meuCla.sublider !== remetente) return responder('👑 Apenas o Líder ou Sub-Líder pode declarar guerra!');
+      if (GUERRAS_ATIVAS.has(from)) return responder('⚔️ Já existe uma guerra ativa ou pendente neste grupo!');
+      const alvoJid = msg?.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0];
+      const alvoUser = alvoJid ? db[alvoJid] : null;
+      if (!alvoUser?.cla || alvoUser.cla.toLowerCase() === meuKey) return responder('⚔️ Marque o líder de outro clã! Ex: *' + p + 'guerra @lider 50000*');
+      const rivalKey = alvoUser.cla.toLowerCase();
+      const claRival = clas[rivalKey];
+      const valStr = args.find(a => !a.startsWith('@'));
+      const aposta = parseValorAposta(valStr, meuCla.cofre || 0);
+      if (!aposta || aposta < 1000 || (meuCla.cofre || 0) < aposta || (claRival.cofre || 0) < aposta) {
+        return responder('💰 Ambos os clãs precisam ter pelo menos *' + fmtNum(aposta || 1000) + ' 🩸* no cofre!');
+      }
+      GUERRAS_ATIVAS.set(from, { fase: 'pendente', c1: meuKey, n1: meuCla.nome, c2: rivalKey, n2: claRival.nome, aposta, pts1: 0, pts2: 0, j1: [], j2: [], expira: Date.now() + 120000 });
+      return sock.sendMessage(from, { text: '⚔️🔥 *DECLARAÇÃO DE GUERRA DE CLÃS!*\n\n🔴 *' + meuCla.nome + '* 🆚 🔵 *' + claRival.nome + '*\n💰 *Aposta:* *' + fmtNum(aposta) + ' 🩸* de cada cofre\n\n👉 Líder/Sub-líder de *' + claRival.nome + '* (@' + alvoJid.split('@')[0] + '), aceite com *' + p + 'aceitarguerra*!', mentions: [remetente, alvoJid] }, { quoted: msg });
     }
-    const claRival = clas[alvoUser.cla.toLowerCase()];
-    const valStr = args.find(a => !a.startsWith('@'));
-    const aposta = parseValorAposta(valStr, meuCla.cofre || 0);
-    if (!aposta || aposta < 1000 || (meuCla.cofre || 0) < aposta || (claRival.cofre || 0) < aposta) {
-      return responder('💰 Ambos os clãs precisam ter pelo menos *' + fmtNum(aposta || 1000) + ' 🩸* no cofre!');
+
+    const g = GUERRAS_ATIVAS.get(from);
+    if (!g) return responder('ℹ️ Nenhuma guerra ativa neste grupo.');
+
+    if (comando === 'aceitarguerra') {
+      if (g.fase !== 'pendente' || meuKey !== g.c2) return responder('⚠️ Apenas o comando do clã desafiado pode aceitar!');
+      if (meuCla.lider !== remetente && meuCla.sublider !== remetente) return responder('👑 Apenas Líder ou Sub-Líder pode aceitar!');
+      if ((clas[g.c1]?.cofre || 0) < g.aposta || (meuCla.cofre || 0) < g.aposta) { GUERRAS_ATIVAS.delete(from); return responder('❌ Um dos clãs não tem mais saldo no cofre!'); }
+      clas[g.c1].cofre -= g.aposta;
+      meuCla.cofre -= g.aposta;
+      salvarClas(clas);
+      g.fase = 'batalha';
+      g.timer = setTimeout(async () => {
+        const gw = GUERRAS_ATIVAS.get(from);
+        if (!gw) return;
+        GUERRAS_ATIVAS.delete(from);
+        const cls = lerClas();
+        const winKey = gw.pts1 >= gw.pts2 ? gw.c1 : gw.c2;
+        const winNome = gw.pts1 >= gw.pts2 ? gw.n1 : gw.n2;
+        if (cls[winKey]) { cls[winKey].cofre = (cls[winKey].cofre || 0) + gw.aposta * 2; cls[winKey].honra = (cls[winKey].honra || 0) + 15; }
+        salvarClas(cls);
+        await sock.sendMessage(from, { text: '🏆⚔️ *FIM DA GUERRA DE CLÃS!!*\n\n🔴 *' + gw.n1 + ':* ' + gw.pts1 + ' pts\n🔵 *' + gw.n2 + ':* ' + gw.pts2 + ' pts\n\n👑 *VENCEDOR:* *' + winNome + '* (+*' + fmtNum(gw.aposta) + ' 🩸* no cofre)!' }).catch(() => {});
+      }, 60000);
+      return responder('🔥⚔️ *GUERRA INICIADA (60 SEGUNDOS)!*\nAté *3 membros* de cada clã podem lutar!\n👉 Digitem *' + p + 'guerrear* agora para rolar o *d20*!');
     }
 
-    meuCla.cofre -= aposta;
-    claRival.cofre -= aposta;
-    const venceuMeu = Math.random() < 0.5;
-    const ganhador = venceuMeu ? meuCla : claRival;
-    ganhador.cofre += aposta * 2;
-    salvarClas(clas);
-
-    return responder(
-      '⚔️ *GUERRA DE CLÃS!*\n\n' +
-      '🏰 *' + meuCla.nome + '* 🆚 *' + claRival.nome + '*\n' +
-      '🏆 *CLÃ VENCEDOR:* *' + ganhador.nome + '*!\n' +
-      '💰 *Cofre do vencedor:* *' + fmtNum(ganhador.cofre) + ' 🩸* (+*' + fmtNum(aposta) + ' 🩸*)'
-    );
+    if (comando === 'guerrear') {
+      if (g.fase !== 'batalha') return responder('⏳ A guerra ainda não foi aceita!');
+      if (meuKey !== g.c1 && meuKey !== g.c2) return responder('⚠️ Seu clã não está nesta guerra!');
+      const lado1 = meuKey === g.c1;
+      const lista = lado1 ? g.j1 : g.j2;
+      if (lista.includes(remetente)) return responder('✅ Você já atacou nesta guerra!');
+      if (lista.length >= 3) return responder('⚠️ Os 3 guerreiros do seu clã já entraram!');
+      lista.push(remetente);
+      const d20 = crypto.randomInt(1, 21);
+      const bonusBuff = (meuCla.buffAte && Date.now() < meuCla.buffAte) ? 5 : 0;
+      const _pbG = bonusPetDadoGuerra(db[remetente]); const pts = d20 + (meuCla.nivel || 1) + bonusBuff + _pbG.bonus;
+      if (lado1) g.pts1 += pts; else g.pts2 += pts;
+      return sock.sendMessage(from, { text: '🎲⚔️ @' + remetente.split('@')[0] + ' (*' + meuCla.nome + '*) tirou *' + d20 + '* + bônus + _pbG.tag = *+' + pts + ' pts*!\n📊 *Placar:* 🔴 ' + g.n1 + ': *' + g.pts1 + '* | 🔵 ' + g.n2 + ': *' + g.pts2 + '*', mentions: [remetente] }, { quoted: msg });
+    }
   }
 
   return false;

@@ -1,3 +1,5 @@
+const { enviarFigDoGolpe } = require('./golpes_visuais');
+const crypto = require('crypto');
 const config = require('../config');
 const { fmtNum, parseValorAposta } = require('./parser_apostas');
 const { CATALOGO_HABS, syncStatusCombate, barraVisual, lerDb, salvarDb } = require('./habilidades_anime');
@@ -99,8 +101,12 @@ async function comandoArenaPvp({ sock, from, remetente, msg, comando, args, resp
       a.hp[remetente] = Math.min(1000, a.hp[remetente] + hab.cura);
       acaoTxt = '✨ Curou *+' + hab.cura + ' HP* (HP: *' + a.hp[remetente] + '/1.000*)';
     } else {
-      a.hp[rival] = Math.max(0, a.hp[rival] - hab.dano);
-      acaoTxt = '💥 Causou *-' + hab.dano + ' HP* em @' + rival.split('@')[0] + ' (HP: *' + a.hp[rival] + '/1.000*)';
+      const d20 = crypto.randomInt(1, 21);
+      const mult = d20 >= 19 ? 1.5 : d20 <= 2 ? 0.5 : 1;
+      const danoReal = Math.floor(hab.dano * mult);
+      const tagDado = d20 >= 19 ? ' 💥 *CRÍTICO (d20: ' + d20 + ')*' : d20 <= 2 ? ' 💨 *ESQUIVA (d20: ' + d20 + ')*' : ' _(d20: ' + d20 + ')_';
+      a.hp[rival] = Math.max(0, a.hp[rival] - danoReal);
+      acaoTxt = '💥 Causou *-' + danoReal + ' HP*' + tagDado + ' em @' + rival.split('@')[0] + ' (HP: *' + a.hp[rival] + '/1.000*)';
     }
 
     if (a.hp[rival] <= 0) {
@@ -118,7 +124,7 @@ async function comandoArenaPvp({ sock, from, remetente, msg, comando, args, resp
       }, { quoted: msg });
     }
 
-    a.turno = rival;
+    if (hab.efeito === "stun") { a.turno = remetente; acaoTxt += "\n⚡ *ATORDOADO!* Turno duplo para @" + remetente.split("@")[0] + "!"; } else { a.turno = rival; }
     a.mana[rival] = Math.min(100, a.mana[rival] + 15);
     return sock.sendMessage(from, {
       text:

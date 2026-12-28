@@ -69,9 +69,9 @@ async function comandoUtilRapido({ sock, from, msg, comando, consulta, responder
         if (fsQ.existsSync(dbP)) {
           const dbQ = JSON.parse(fsQ.readFileSync(dbP, 'utf8'));
           if (dbQ[remQ]) {
-            dbQ[kCart].sangue = (dbQ[kCart].sangue || 0) + premioQ;
+            if (!dbQ[remQ]) dbQ[remQ] = { nome: msg?.pushName || "Vampiro", sangue: 150, xp: 0, nivel: 1 }; dbQ[remQ].sangue = (dbQ[remQ].sangue || 0) + premioQ;
             fsQ.writeFileSync(dbP, JSON.stringify(dbQ, null, 2));
-            txtSaldoQ = '\n🩸 *Recompensa:* +' + premioQ + ' 🩸 (Saldo: *' + dbQ[kCart].sangue.toLocaleString('pt-BR') + ' 🩸*)';
+            txtSaldoQ = '\n🩸 *Recompensa:* +' + premioQ + ' 🩸 (Saldo: *' + dbQ[remQ].sangue.toLocaleString('pt-BR') + ' 🩸*)';
           }
         }
       } catch {}
@@ -165,7 +165,7 @@ async function comandoUtilRapido({ sock, from, msg, comando, consulta, responder
       try {
         const dbP = './dados/usuarios.json';
         const dbQ = fs.existsSync(dbP) ? JSON.parse(fs.readFileSync(dbP, 'utf8')) : {};
-        const kCart = dbQ[remQ] ? remQ : (dbQ[rawRemQ] ? rawRemQ : remQ);
+        const kCart = dbQ[remQ] ? remQ : remQ;
         if (!dbQ[kCart]) dbQ[kCart] = { nome: msg?.pushName || 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] };
         dbQ[kCart].sangue = (dbQ[kCart].sangue || 0) + premio;
         fs.writeFileSync(dbP, JSON.stringify(dbQ, null, 2));

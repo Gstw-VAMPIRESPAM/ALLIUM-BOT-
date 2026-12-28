@@ -1,3 +1,4 @@
+const { perguntarIA } = require('./chaves_ia');
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
@@ -86,29 +87,13 @@ async function comandoAlliumHelper({ msg, comando, responder, reagir }) {
   await reagir('🦇');
   const local = respostaLocalInteligente(pergunta, p);
 
-  const keys = (process.env.GEMINI_API_KEYS || process.env.GEMINI_API_KEY || process.env.API_KEY || '')
-    .split(',').map(k => k.trim()).filter(Boolean);
-
-  if (keys.length) {
-    const temasTxt = Object.values(getTemasMenu2(p)).map(t => `${t.titulo}\n${t.itens}`).join('\n\n');
-    const prompt = `Você é o Allium, assistente oficial deste bot de WhatsApp (prefixo "${p}"). Explique de forma clara, direta e completa em português usando a lista atualizada de comandos:\n\n${temasTxt}\n\nPergunta do usuário: ${pergunta}`;
-    const proto = 'https:' + '//';
-    const key = keys[_idxAlliumKey++ % keys.length];
-    const url = proto + 'generativelanguage.googleapis.' + 'com/v1beta/models/gemini-2.5-flash:generateContent?key=' + key;
-    const payload = JSON.stringify({ contents: [{ parts: [{ text: prompt }] }] });
-
-    const respIa = await new Promise(resolve => {
-      execFile('curl', ['-4', '-s', '-k', '--max-time', '12', '-H', 'Content-Type: application/json', '-X', 'POST', '-d', payload, url], { timeout: 14000 }, (err, stdout) => {
-        if (err) return resolve(null);
-        try {
-          const j = JSON.parse(String(stdout || '{}'));
-          resolve(j?.candidates?.[0]?.content?.parts?.[0]?.text?.trim() || null);
-        } catch { resolve(null); }
-      });
-    });
-
+  try {
+    const temasTxt = Object.values(getTemasMenu2(p)).map(t => t.titulo + '\n' + t.itens).join('\n\n');
+    const extrasNovos = 'Novidades: *territorios (1 a 10), *dominar [1-10] -> *rolardominio (d20), *saquearterritorio [1-10], *guerra @lider -> *aceitarguerra -> *guerrear (d20), *meustitulos, *masmorra -> *porta [1-3] (usa Lamina Cruzada), *escolherbau [1-3], *ajuda [1-8].';
+    const prompt = 'Você é o Allium, assistente oficial deste bot de WhatsApp (prefixo "' + p + '"). Responda em português de forma clara, direta, amigável e sem enrolação com base nos comandos abaixo:\n\n' + temasTxt + '\n' + extrasNovos + '\n\nPergunta: ' + pergunta;
+    const respIa = await perguntarIA(prompt);
     if (respIa) return responder('🦇 *ALLIUM RESPONDE:*\n\n' + respIa);
-  }
+  } catch {}
 
   if (local) return responder(local);
   return responder(`🦇 *ALLIUM:* Posso explicar sobre *downloads/spotify/play*, *pets*, *habilidades de anime/boss/torneio*, *terço/espelho/tomo*, *clãs/territórios*, *cassino/bolão*, *cofre/profissões*, *termo/detetive/enquete* — pergunte o que quiser ou digite *${p}menu2*!`);

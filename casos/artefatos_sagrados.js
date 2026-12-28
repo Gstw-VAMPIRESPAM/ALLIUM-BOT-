@@ -87,7 +87,7 @@ async function comandoArtefatosSagrados({ sock, from, remetente, msg, comando, a
   }
 
   // 3. *espelho — Compra/ativa o Espelho de Obsidiana Negra (reflete Cruz, Crucifixo e Terço!)
-  if (comando === 'espelho') {
+  if (comando === 'espelho' && !msg.message?.extendedTextMessage?.contextInfo?.mentionedJid?.length) {
     if (String(args[0] || '').toLowerCase() === 'comprar') {
       if ((u.sangue || 0) < precos.espelho) return responder('🪞 O *Espelho de Obsidiana Negra* custa *' + fmtNum(precos.espelho) + ' 🩸*!');
       u.sangue -= precos.espelho;

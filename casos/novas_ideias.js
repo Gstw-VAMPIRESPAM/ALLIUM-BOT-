@@ -19,16 +19,16 @@ async function comandoNovasIdeias({ sock, from, remetente, msg, comando, args, r
     const db = lerDb();
     if (!db[remetente]) db[remetente] = { nome: msg.pushName || 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] };
     const u = db[remetente];
-    const cd = 4 * 3600000;
+    const cd = 6 * 3600000;
     if (Date.now() - (u.ultimoBau || 0) < cd) {
       const m = Math.ceil((cd - (Date.now() - u.ultimoBau)) / 60000);
       return responder('⏳ Seu próximo *Baú Misterioso* abre em *' + m + ' minutos*!');
     }
     u.ultimoBau = Date.now();
     const r = Math.random();
-    let rar = '⚪ Comum', premio = crypto.randomInt(300, 900);
-    if (r < 0.05) { rar = '🟡 LENDÁRIO'; premio = crypto.randomInt(15000, 35000); }
-    else if (r < 0.20) { rar = '🟣 ÉPICO'; premio = crypto.randomInt(4000, 9000); }
+    let rar = '⚪ Comum', premio = crypto.randomInt(500, 1500);
+    if (r < 0.05) { rar = '🟡 LENDÁRIO'; premio = crypto.randomInt(8000, 18000); }
+    else if (r < 0.20) { rar = '🟣 ÉPICO'; premio = crypto.randomInt(2500, 6000); }
     else if (r < 0.50) { rar = '🔵 RARO'; premio = crypto.randomInt(1200, 2800); }
     u.sangue = (u.sangue || 0) + premio;
     salvarDb(db);
