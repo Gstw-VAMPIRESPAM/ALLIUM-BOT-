@@ -1,3 +1,4 @@
+const { lerDbRapido, salvarDbRapido } = require('./cache_db');
 const { respostaInterativaPro } = require('./interativo_pro');
 const { execFile, exec } = require('child_process');
 const fs = require('fs');
@@ -141,8 +142,8 @@ async function comandosBlocoC(sock, msg, comando, args, texto, from, remetente, 
 
     if (respUsr === gabarito || gabarito.includes(respUsr) && respUsr.length >= Math.floor(gabarito.length * 0.6)) {
       delete duosAtivos[from];
-      const db = fs.existsSync('./dados/usuarios.json') ? JSON.parse(fs.readFileSync('./dados/usuarios.json')) : {};
-      if (db[remetente]) { db[remetente].sangue = (db[remetente].sangue || 0) + 30; fs.writeFileSync('./dados/usuarios.json', JSON.stringify(db, null, 2)); }
+      const db = lerDbRapido();
+      if (db[remetente]) { db[remetente].sangue = (db[remetente].sangue || 0) + 30; salvarDbRapido(db); }
       await sock.sendMessage(from, { text: '🦉 *PERFEITO!* @' + remetente.split('@')[0] + ' acertou ("_' + desafio.trad + '_") e ganhou *+30 🩸*!', mentions: [remetente] }, { quoted: msg });
       return true;
     }

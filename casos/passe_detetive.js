@@ -38,8 +38,8 @@ function gerarCasoDetetiveIA() {
 
 const caminhoDb = './dados/usuarios.json';
 
-function lerDb() { return _lerCache(); }
-function salvarDb(db) { _salvarCache(db); }
+function lerDb() { return lerDbRapido(); }
+function salvarDb(db) { salvarDbRapido(db); }
 
 const PATAMARES_PASSE = [
   { nv: 1, xpReq: 500,    nome: '🩸 +25.000 Sangue', tipo: 'sangue', val: 25000 },

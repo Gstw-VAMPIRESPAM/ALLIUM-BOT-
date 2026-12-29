@@ -1,3 +1,4 @@
+const { lerDbRapido, salvarDbRapido } = require('./cache_db');
 const fs = require('fs');
 const path = require('path');
 const crypto = require('crypto');
@@ -46,7 +47,7 @@ async function comandoExtrasIneditos({ sock, from, remetente, msg, comando, resp
         const db = fs.existsSync(dbP) ? JSON.parse(fs.readFileSync(dbP, 'utf8')) : {};
         if (db[remetente]) {
           db[remetente].sangue = (db[remetente].sangue || 0) + premio;
-          fs.writeFileSync(dbP, JSON.stringify(db, null, 2));
+          salvarDbRapido(db);
         }
       } catch {}
       return sock.sendMessage(from, {

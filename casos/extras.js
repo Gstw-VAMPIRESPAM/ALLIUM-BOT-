@@ -1,3 +1,5 @@
+const { lerDbRapido, salvarDbRapido } = require('./cache_db');
+const { fmtNum } = require('./parser_apostas');
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const { exec } = require('child_process');
 const crypto = require('crypto');
@@ -101,7 +103,7 @@ async function comandosExtras(sock, msg, comando, args, texto, from, remetente, 
   }
 
   if (['topnivel', 'ranknivel'].includes(comando)) {
-    const db = fs.existsSync('./dados/usuarios.json') ? JSON.parse(fs.readFileSync('./dados/usuarios.json')) : {};
+    const db = lerDbRapido();
     const ranking = Object.values(db).filter(u => u.nome && u.nome !== 'Alvo').sort((a, b) => (b.nivel || 1) - (a.nivel || 1)).slice(0, 10);
     if (!ranking.length) return responder('📊 Nenhum perfil registrado.');
     return responder('⭐ *RANKING GLOBAL DE NÍVEIS*\n\n' + ranking.map((u, i) => (i + 1) + 'º *' + u.nome + '* — Nv. *' + (u.nivel || 1) + '*').join('\n'));
@@ -110,14 +112,22 @@ async function comandosExtras(sock, msg, comando, args, texto, from, remetente, 
   if (['topricos', 'toprico'].includes(comando)) {
     if (!from.endsWith('@g.us')) return responder('📊 Apenas em grupos!');
     const meta = await sock.groupMetadata(from);
-    const ids = new Set(meta.participants.map(x => x.id.split(':')[0].split('@')[0]));
-    const db = fs.existsSync('./dados/usuarios.json') ? JSON.parse(fs.readFileSync('./dados/usuarios.json')) : {};
-    const ranking = Object.entries(db).filter(([id, u]) => u.nome && u.nome !== 'Alvo' && ids.has(id.split(':')[0].split('@')[0])).sort((a, b) => (b[1].sangue || 0) - (a[1].sangue || 0)).slice(0, 10);
+    const ids = new Set();
+    for (const x of (meta.participants || [])) {
+      if (x.id) ids.add(x.id.split(':')[0].split('@')[0]);
+      if (x.lid) ids.add(x.lid.split(':')[0].split('@')[0]);
+    }
+    const db = lerDbRapido();
+    const ranking = Object.entries(db)
+      .filter(([id, u]) => u && u.nome && u.nome !== 'Alvo' && ids.has(id.split(':')[0].split('@')[0]))
+      .map(([id, u]) => ({ id, nome: u.nome, total: Number(u.sangue || 0) + Number(u.cofrePessoal || 0) }))
+      .sort((a, b) => b.total - a.total)
+      .slice(0, 10);
     if (!ranking.length) return responder('📊 Nenhum membro deste grupo registrado.');
-    return responder('💰 *TOP RICOS DO GRUPO*\n\n' + ranking.map(([, u], i) => (i + 1) + 'º *' + u.nome + '* — *' + (u.sangue || 0) + ' 🩸*').join('\n'));
+    return responder('💰 *TOP RICOS DO GRUPO (Carteira + Cofre)*\n\n' + ranking.map((u, i) => '*' + (i + 1) + 'º* ' + u.nome + ' — *' + fmtNum(u.total) + ' 🩸*').join('\n'));
   }
   if (['roletarussa', 'rr', 'tudoonada', 'blackjack', '21', 'bau'].includes(comando)) {
-    const db = JSON.parse(fs.readFileSync('./dados/usuarios.json'));
+    const db = lerDbRapido();
     const u = db[remetente];
     if (!u) return responder('🩸 Use *' + p + 'perfil* primeiro!');
 
@@ -143,13 +153,13 @@ async function comandosExtras(sock, msg, comando, args, texto, from, remetente, 
           u.sangue += ganho;
           u.rrSobrevividas = (u.rrSobrevividas || 0) + 1;
           const conq = checarConquistas(u);
-          fs.writeFileSync('./dados/usuarios.json', JSON.stringify(db, null, 2));
+          salvarDbRapido(db);
           return responder('🔫 *CLICK... CÂMARA VAZIA!* 😅\n🔥 Arriscou tudo (*' + antes.toLocaleString('pt-BR') + ' 🩸*) e ganhou *+' + ganho.toLocaleString('pt-BR') + ' 🩸* (+60%)!\n💰 Saldo: *' + u.sangue.toLocaleString('pt-BR') + ' 🩸*' + conq);
         } else {
           u.sangue = 0;
           u.vezesZerado = (u.vezesZerado || 0) + 1;
           const conq = checarConquistas(u);
-          fs.writeFileSync('./dados/usuarios.json', JSON.stringify(db, null, 2));
+          salvarDbRapido(db);
           return responder('💥 *BANG! BALA DE PRATA!* 💀\n🪦 Você perdeu todos os *' + antes.toLocaleString('pt-BR') + ' 🩸*!\n💰 Saldo: *0 🩸*' + conq);
         }
       }
@@ -161,7 +171,7 @@ async function comandosExtras(sock, msg, comando, args, texto, from, remetente, 
       u.sangue += lucro;
       if (u.sangue === 0) u.vezesZerado = (u.vezesZerado || 0) + 1;
       const conq = checarConquistas(u);
-      fs.writeFileSync('./dados/usuarios.json', JSON.stringify(db, null, 2));
+      salvarDbRapido(db);
       return responder((vivo ? '🔫 *CLICK! Câmara vazia!* +' + lucro + ' 🩸 (+45%)' : '💥 *BANG! Bala de prata!* -' + valor + ' 🩸') + '\n💰 Saldo: *' + u.sangue.toLocaleString('pt-BR') + ' 🩸*' + conq);
     }
 
@@ -175,7 +185,7 @@ async function comandosExtras(sock, msg, comando, args, texto, from, remetente, 
       else if (vc === pc && vc <= 21) { lucro = 0; titulo = '⚖️ *EMPATE (' + vc + ' x ' + pc + ')!*'; }
       u.sangue += lucro;
       const conq = checarConquistas(u);
-      fs.writeFileSync('./dados/usuarios.json', JSON.stringify(db, null, 2));
+      salvarDbRapido(db);
       return responder(titulo + '\n💰 Saldo: *' + u.sangue.toLocaleString('pt-BR') + ' 🩸*' + conq);
     }
 
@@ -189,32 +199,32 @@ async function comandosExtras(sock, msg, comando, args, texto, from, remetente, 
     const lucro = esc === win ? valor * 2 : -valor;
     u.sangue += lucro;
     const conq = checarConquistas(u);
-    fs.writeFileSync('./dados/usuarios.json', JSON.stringify(db, null, 2));
+    salvarDbRapido(db);
     return responder((esc === win ? '🧰 *BAÚ #' + esc + ' PREMIADO (3x)!* +' + lucro + ' 🩸' : '💀 *BAÚ #' + esc + ' ARMADILHA!* (Era o #' + win + ') -' + valor + ' 🩸') + '\n💰 Saldo: *' + u.sangue.toLocaleString('pt-BR') + ' 🩸*' + conq);
   }
 
   if (comando === 'assaltar' || comando === 'saquear') {
-    const db = JSON.parse(fs.readFileSync('./dados/usuarios.json'));
+    const db = lerDbRapido();
     const u = db[remetente];
     const ctx = msg.message?.extendedTextMessage?.contextInfo;
     const alvo = ctx?.mentionedJid?.[0] || ctx?.participant;
     if (!u || !alvo || alvo === remetente || !db[alvo]) return responder('🥷 Marque um jogador válido!');
     if (u.sangue < 150) return responder('🩸 Precisa de *150 🩸*!');
     const vit = db[alvo];
-    if ((vit.escudo || 0) > 0) { vit.escudo -= 1; fs.writeFileSync('./dados/usuarios.json', JSON.stringify(db, null, 2)); return responder('🧄 *BLOQUEADO pelo Amuleto de Alho!*'); }
+    if ((vit.escudo || 0) > 0) { vit.escudo -= 1; salvarDbRapido(db); return responder('🧄 *BLOQUEADO pelo Amuleto de Alho!*'); }
     if (crypto.randomInt(1, 101) <= 28 && (vit.sangue || 0) >= 100) {
       const pct = crypto.randomInt(1, 11);
       const levado = Math.max(10, Math.floor(vit.sangue * (pct / 100)));
       vit.sangue -= levado; u.sangue += levado; u.roubosFeitos = (u.roubosFeitos || 0) + 1;
-      fs.writeFileSync('./dados/usuarios.json', JSON.stringify(db, null, 2));
+      salvarDbRapido(db);
       return responder('💀 *ASSALTO DE ELITE!* Levou *' + pct + '%* (*' + levado + ' 🩸*)!');
     }
-    u.sangue -= 150; fs.writeFileSync('./dados/usuarios.json', JSON.stringify(db, null, 2));
+    u.sangue -= 150; salvarDbRapido(db);
     return responder('🚨 *ASSALTO FALHOU!* Perdeu *-150 🩸*!');
   }
 
   if (comando === 'aviator' || comando === 'morcego') {
-    const db = JSON.parse(fs.readFileSync('./dados/usuarios.json'));
+    const db = lerDbRapido();
     const u = db[remetente];
     const valor = parseInt(args[0]);
     const mult = parseFloat((args[1] || '').replace(',', '.'));
@@ -223,12 +233,12 @@ async function comandosExtras(sock, msg, comando, args, texto, from, remetente, 
     const r = crypto.randomInt(1, 101);
     const voou = Math.min(15.0, r <= 12 ? 1.0 : Number((1 + (100 / r) * 0.85).toFixed(2)));
     const lucro = voou >= mult ? Math.floor(valor * mult) - valor : -valor;
-    u.sangue += lucro; fs.writeFileSync('./dados/usuarios.json', JSON.stringify(db, null, 2));
+    u.sangue += lucro; salvarDbRapido(db);
     return responder((lucro > 0 ? '🦇 *VOOU ATÉ ' + voou + 'x!* +' + lucro + ' 🩸' : '💥 *CAIU EM ' + voou + 'x!* -' + valor + ' 🩸') + '\n💰 Saldo: *' + u.sangue + ' 🩸*');
   }
 
   if (['ritual', 'escudo', 'proteger'].includes(comando)) {
-    const db = JSON.parse(fs.readFileSync('./dados/usuarios.json'));
+    const db = lerDbRapido();
     const u = db[remetente];
     if (!u) return responder('🩸 Use *' + p + 'perfil* primeiro!');
     if (comando === 'ritual') {
@@ -236,17 +246,17 @@ async function comandosExtras(sock, msg, comando, args, texto, from, remetente, 
       if (!qtd || qtd < 50 || u.sangue < qtd) return responder('🕯️ Use: *' + p + 'ritual 200*');
       u.sangue -= qtd; u.xp = (u.xp || 0) + (qtd * 2);
       while (u.xp >= (u.nivel || 1) * 100) { u.xp -= (u.nivel || 1) * 100; u.nivel = (u.nivel || 1) + 1; }
-      fs.writeFileSync('./dados/usuarios.json', JSON.stringify(db, null, 2));
+      salvarDbRapido(db);
       return responder('🕯️ *+' + (qtd * 2) + ' XP!* Nível atual: *' + u.nivel + '*');
     }
     if (comando === 'curar') {
       if (!u.seladoAte || Date.now() >= u.seladoAte) return responder('✨ Você não está selado!');
       if (u.sangue < 500) return responder('🩸 Precisa de *500 🩸*!');
-      u.sangue -= 500; u.seladoAte = 0; fs.writeFileSync('./dados/usuarios.json', JSON.stringify(db, null, 2));
+      u.sangue -= 500; u.seladoAte = 0; salvarDbRapido(db);
       return responder('🔥 *SELO QUEBRADO!*');
     }
     if (u.sangue < 150) return responder('🛡️ Precisa de *150 🩸*!');
-    u.sangue -= 150; u.escudo = (u.escudo || 0) + 1; fs.writeFileSync('./dados/usuarios.json', JSON.stringify(db, null, 2));
+    u.sangue -= 150; u.escudo = (u.escudo || 0) + 1; salvarDbRapido(db);
     return responder('🛡️ *Amuleto de Alho equipado!* (Total: ' + u.escudo + ')');
   }
   if (comando === 'cortar' || comando === 'recortar') {

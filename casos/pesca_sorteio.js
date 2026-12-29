@@ -5,8 +5,8 @@ const config = require('../config');
 const { fmtNum, parseValorAposta } = require('./parser_apostas');
 const caminhoDb = './dados/usuarios.json';
 
-function lerDb() { return _lerCache(); }
-function salvarDb(db) { _salvarCache(db); }
+function lerDb() { return lerDbRapido(); }
+function salvarDb(db) { salvarDbRapido(db); }
 
 const PEIXES = [
   { nome: '🐟 Sardinha das Trevas', val: 4500, xp: 40, peso: 22 },
@@ -67,7 +67,7 @@ async function comandoPescaSorteio({ sock, from, remetente, msg, comando, args, 
         .sort((a, b) => (b[1].maiorPeixeKg || 0) - (a[1].maiorPeixeKg || 0))
         .slice(0, 7);
       if (!topP.length) return responder('🎣 Nenhum recorde de pesca registrado nesta semana ainda! Use *' + p + 'pescar*.');
-      const linhas = topP.map(([jid, x], i) => '*' + (i + 1) + 'º* @' + jid.split('@')[0] + ' — *' + String(x.maiorPeixeKg.toFixed(1)).replace('.', ',') + ' kg* (' + x.maiorPeixeNome + ')').join('\n');
+      const linhas = topP.map(([jid, x], i) => '*' + (i + 1) + 'º* ' + (x.nome || 'Vampiro') + ' (@' + jid.split('@')[0] + ') — *' + String(x.maiorPeixeKg.toFixed(1)).replace('.', ',') + ' kg* (' + x.maiorPeixeNome + ')').join('\n');
       return sock.sendMessage(from, { text: '🏆🎣 *RANKING SEMANAL DE PESCA*\n\n' + linhas, mentions: topP.map(x => x[0]) }, { quoted: msg });
     }
     const { lerCfgRapido } = require("./cache_db"); const _cP = lerCfgRapido(); const _stP = remetente.includes(config.numeroDono) || remetente.includes(config.lidDono) || (_cP.subdonos || []).includes(remetente); const cd = _stP ? 15000 : 45 * 60000; if (Date.now() - (u.ultimaPesca || 0) < cd) { const _msP = cd - (Date.now() - u.ultimaPesca); const _tP = _msP < 60000 ? Math.ceil(_msP / 1000) + " seg" : Math.ceil(_msP / 60000) + " min"; return responder("🎣 Você já pescou! Volte em *" + _tP + "*."); }

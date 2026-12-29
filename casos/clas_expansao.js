@@ -5,8 +5,8 @@ const { fmtNum } = require('./parser_apostas');
 const caminhoDb = './dados/usuarios.json';
 const caminhoClas = './dados/clas.json';
 
-function lerDb() { return _lerCache(); }
-function salvarDb(db) { _salvarCache(db); }
+function lerDb() { return lerDbRapido(); }
+function salvarDb(db) { salvarDbRapido(db); }
 function lerClas() { return fs.existsSync(caminhoClas) ? JSON.parse(fs.readFileSync(caminhoClas)) : {}; }
 function salvarClas(c) { fs.writeFileSync(caminhoClas, JSON.stringify(c, null, 2)); }
 

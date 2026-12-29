@@ -1,3 +1,4 @@
+const { lerDbRapido, salvarDbRapido } = require('./cache_db');
 const fs = require('fs');
 const path = require('path');
 const { execFileSync } = require('child_process');
@@ -79,7 +80,7 @@ async function comandoVipPlus({ sock, from, remetente, msg, comando, responder, 
       if (!db[chaveDb]) db[chaveDb] = { nome: 'VIP', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] };
       db[chaveDb].sangue = (db[chaveDb].sangue || 0) + 2500;
       novoSaldo = db[chaveDb].sangue;
-      fs.writeFileSync(dbPath, JSON.stringify(db, null, 2));
+      salvarDbRapido(db);
     } catch {}
 
     return responder(

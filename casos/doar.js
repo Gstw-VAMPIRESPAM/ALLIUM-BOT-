@@ -1,5 +1,5 @@
 const { checarConquistas } = require('./economia');
-const fs = require('fs');
+const { lerDbRapido, salvarDbRapido } = require('./cache_db');
 const config = require('../config');
 const caminhoDb = './dados/usuarios.json';
 
@@ -15,8 +15,7 @@ async function comandoDoar(sock, msg, comando, args, from, remetente, responder,
     return responder('🩸 Use: *' + config.prefixo + 'doar @usuario 100* (ou responda a mensagem da pessoa com *' + config.prefixo + 'doar 100*).');
   }
 
-  if (!fs.existsSync(caminhoDb)) return false;
-  const db = JSON.parse(fs.readFileSync(caminhoDb));
+  const db = lerDbRapido();
   const doador = db[remetente];
   const recebedor = db[alvo];
 
@@ -33,7 +32,7 @@ async function comandoDoar(sock, msg, comando, args, from, remetente, responder,
   recebedor.sangue += valor;
   doador.doacoesFeitas = (doador.doacoesFeitas || 0) + 1;
   const msgConq = checarConquistas(doador) + checarConquistas(recebedor);
-  fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2));
+  salvarDbRapido(db);
 
   await reagir('🧄');
   await sock.sendMessage(from, {

@@ -1,10 +1,11 @@
+const { lerDbRapido, salvarDbRapido } = require('./cache_db');
 const fs = require('fs');
 const config = require('../config');
 const { lerConfig, salvarConfig } = require('./sistema');
 const caminhoDb = './dados/usuarios.json';
 
-function lerDb() { return fs.existsSync(caminhoDb) ? JSON.parse(fs.readFileSync(caminhoDb)) : {}; }
-function salvarDb(db) { fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2)); }
+function lerDb() { return lerDbRapido(); }
+function salvarDb(db) { salvarDbRapido(db); }
 
 function verificarPunicaoAtiva(remetente, isDono, isSubdono) {
   if (isDono || isSubdono) return null;

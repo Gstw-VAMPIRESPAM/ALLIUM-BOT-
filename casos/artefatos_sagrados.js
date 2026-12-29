@@ -5,8 +5,8 @@ const { fmtNum, parseValorAposta, ehDonoOuBot } = require('./parser_apostas');
 const caminhoDb = './dados/usuarios.json';
 const caminhoPrecos = './dados/precos_artefatos.json';
 
-function lerDb() { return _lerCache(); }
-function salvarDb(db) { _salvarCache(db); }
+function lerDb() { return lerDbRapido(); }
+function salvarDb(db) { salvarDbRapido(db); }
 
 function lerPrecos() {
   const padrao = {

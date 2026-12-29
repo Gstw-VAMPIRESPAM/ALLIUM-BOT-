@@ -1,3 +1,4 @@
+const { lerDbRapido, salvarDbRapido } = require('./cache_db');
 const fs = require('fs');
 const crypto = require('crypto');
 const config = require('../config');
@@ -53,7 +54,7 @@ async function comandosDropsECruz(sock, msg, comando, args, from, remetente, nom
     const db = fs.existsSync(caminhoDb) ? JSON.parse(fs.readFileSync(caminhoDb)) : {};
     if (!db[remetente]) db[remetente] = { nome: nomeUsuario, sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', entradaGrupo: Date.now() };
     db[remetente].sangue += drop.valor;
-    fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2));
+    salvarDbRapido(db);
 
     await reagir('🧄');
     return responder('🩸 *RASTRO DE SANGUE ENCONTRADO!*\n\n' +
@@ -83,7 +84,7 @@ async function comandosDropsECruz(sock, msg, comando, args, from, remetente, nom
 
     const totalMin = Math.ceil((db[alvo].seladoAte - Date.now()) / 60000);
     const conq = checarConquistas(user);
-    fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2));
+    salvarDbRapido(db);
 
     await reagir('✝️');
     await sock.sendMessage(from, {
@@ -107,7 +108,7 @@ async function comandosDropsECruz(sock, msg, comando, args, from, remetente, nom
       if (!user.seladoAte || Date.now() >= user.seladoAte) return responder('✨ Você não está selado por nenhuma cruz!');
       user.aguasBentas -= 1;
       user.seladoAte = 0;
-      fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2));
+      salvarDbRapido(db);
       await reagir('💧');
       return responder('💧 *ÁGUA BENTA USADA!* Você purificou o selo e está livre novamente!');
     }
@@ -121,7 +122,7 @@ async function comandosDropsECruz(sock, msg, comando, args, from, remetente, nom
     db[alvo].seladoAte = 0;
     user.libertacoesFeitas = (user.libertacoesFeitas || 0) + 1;
     const conq = checarConquistas(user);
-    fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2));
+    salvarDbRapido(db);
 
     await reagir('💧');
     await sock.sendMessage(from, {
@@ -161,7 +162,7 @@ async function comandosDropsECruz(sock, msg, comando, args, from, remetente, nom
 
     eu[info.campo] -= qtd;
     ele[info.campo] = (ele[info.campo] || 0) + qtd;
-    fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2));
+    salvarDbRapido(db);
 
     await reagir('🎁');
     await sock.sendMessage(from, {

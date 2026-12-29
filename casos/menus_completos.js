@@ -1,10 +1,11 @@
+const { lerDbRapido, salvarDbRapido } = require('./cache_db');
 const fs = require('fs');
 const config = require('../config');
 const { fmtNum, ehDonoOuBot } = require('./parser_apostas');
 const { getTemasMenu2 } = require('./menu_temas');
 const caminhoDb = './dados/usuarios.json';
 
-function lerDb() { return fs.existsSync(caminhoDb) ? JSON.parse(fs.readFileSync(caminhoDb)) : {}; }
+function lerDb() { return lerDbRapido(); }
 function lerCfg() { return fs.existsSync('./dados/config_bot.json') ? JSON.parse(fs.readFileSync('./dados/config_bot.json')) : {}; }
 
 const MENU2_PEND = new Map();

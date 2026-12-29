@@ -1,3 +1,4 @@
+const { lerDbRapido, salvarDbRapido } = require('./cache_db');
 const { checarConquistas } = require('./economia');
 const fs = require('fs');
 const crypto = require('crypto');
@@ -6,14 +7,9 @@ const caminhoDb = './dados/usuarios.json';
 
 const duelosAtivos = {};
 
-function lerDb() {
-  if (!fs.existsSync(caminhoDb)) fs.writeFileSync(caminhoDb, JSON.stringify({}));
-  return JSON.parse(fs.readFileSync(caminhoDb));
-}
+function lerDb() { return lerDbRapido(); }
 
-function salvarDb(db) {
-  fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2));
-}
+function salvarDb(db) { salvarDbRapido(db); }
 
 async function comandosDuelo(sock, msg, comando, args, from, remetente, responder, reagir) {
   const p = config.prefixo;

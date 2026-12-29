@@ -1,3 +1,4 @@
+const { fmtNum } = require('./parser_apostas');
 const { lerDbRapido: _lerCache, salvarDbRapido: _salvarCache } = require("./cache_db");
 const fs = require('fs');
 const crypto = require('crypto');
@@ -6,7 +7,7 @@ const caminhoDb = './dados/usuarios.json';
 
 function carregarDb() { return _lerCache(); }
 
-function salvarDb(db) { _salvarCache(db); }
+function salvarDb(db) { salvarDbRapido(db); }
 
 function getUsuario(db, id, nome) {
   if (!db[id]) {
@@ -89,25 +90,23 @@ async function comandosEconomia(sock, msg, comando, args, texto, from, remetente
   switch (comando) {
         case 'perfil': {
       await reagir('🧛');
-      const f = (n) => Number(n || 0).toLocaleString('pt-BR');
-      const eqP = Array.isArray(user.petsEquipados) && user.petsEquipados.length ? user.petsEquipados.map(x => x.nome + ' (Nv.' + x.nivel + ')').join(', ') : 'Nenhum';
+      const eqP = Array.isArray(user.petsEquipados) && user.petsEquipados.length ? user.petsEquipados.map(x => x.nome + ' (Nv.' + (x.nivel || 1) + ')').join(', ') : 'Nenhum';
       await responder(
-        '╔══「 🧛 *PERFIL VAMPÍRICO* 」══╗\n' +
-        '║ 👤 *Nome:* ' + user.nome + '\n' +
-        '║ 🎖️ *Título:* _' + (user.titulo || 'Recém-Transformado') + '_\n' +
-        '║ ⭐ *Nível:* *' + user.nivel + '* (' + user.xp + '/' + (user.nivel * 100) + ' XP)\n' +
-        '╚════════════════════════╝\n\n' +
+        '🧛 *PERFIL DE ' + String(user.nome || 'Vampiro').toUpperCase() + '*\n' +
+        '━━━━━━━━━━━━━━━━━━━━\n' +
+        '🎖️ *Título:* _' + (user.titulo || 'Recém-Transformado') + '_\n' +
+        '⭐ *Nível:* *' + user.nivel + '* (' + fmtNum(user.xp) + '/' + fmtNum(user.nivel * 100) + ' XP)\n\n' +
         '💰 *PATRIMÔNIO*\n' +
-        '• 👛 Carteira: *' + f(user.sangue) + ' 🩸*\n' +
-        '• 🔐 Cofre: *' + f(user.cofrePessoal) + ' 🩸*\n' +
-        '• 🏦 Investido: *' + f(user.investido) + ' 🩸*\n\n' +
-        '⚔️ *CLÃ, PETS & COMBATE*\n' +
-        '• 🏰 Clã: *' + (user.cla || 'Sem clã') + '* | 💍 Cônjuge: ' + (user.conjuge ? 'Casado(a)' : 'Solteiro(a)') + '\n' +
-        '• 🐾 Familiar: ' + eqP + '\n' +
-        '• 🏆 Vitórias PvP: *' + (user.vitoriasPvp || 0) + '* | 👑 Coroas: *' + Math.min(5, user.coroas || 0) + '/5*\n\n' +
+        '• 👛 *Carteira:* *' + fmtNum(user.sangue || 0) + ' 🩸*\n' +
+        '• 🔐 *Cofre:* *' + fmtNum(user.cofrePessoal || 0) + ' 🩸*\n' +
+        '• 🏦 *Investido:* *' + fmtNum(user.investido || 0) + ' 🩸*\n\n' +
+        '⚔️ *SOCIAL & COMBATE*\n' +
+        '• 🏰 *Clã:* ' + (user.cla || 'Sem clã') + ' | 💍 ' + (user.conjuge ? 'Casado(a)' : 'Solteiro(a)') + '\n' +
+        '• 🐾 *Familiar:* ' + eqP + '\n' +
+        '• 🏆 *PvP:* ' + (user.vitoriasPvp || 0) + ' vit. | 👑 *Coroas:* ' + Math.min(5, user.coroas || 0) + '/5\n\n' +
         '🎰 *CASSINO*\n' +
-        '• 🎯 Apostas: ' + (user.totalApostas || 0) + ' | 🎰 Jackpots: ' + (user.totalJackpots || 0) + '\n' +
-        '• 🔥 Recorde Vitórias: ' + (user.maxVitoriasSeguidas || user.vitoriasSeguidas || 0) + 'x | 💀 Derrotas: ' + (user.maxDerrotasSeguidas || user.derrotasSeguidas || 0) + 'x' + avisoNivel
+        '• 🎯 *Apostas:* ' + (user.totalApostas || 0) + ' | 🎰 *Jackpots:* ' + (user.totalJackpots || 0) + '\n' +
+        '• 🔥 *Seq. Vitórias:* ' + (user.maxVitoriasSeguidas || user.vitoriasSeguidas || 0) + 'x | 💀 *Derrotas:* ' + (user.maxDerrotasSeguidas || user.derrotasSeguidas || 0) + 'x' + avisoNivel
       );
       return true;
     }

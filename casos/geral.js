@@ -1,3 +1,4 @@
+const { lerDbRapido, salvarDbRapido } = require('./cache_db');
 const config = require('../config');
 const fs = require('fs');
 const { exec } = require('child_process');
@@ -34,10 +35,10 @@ async function comandosGeral(sock, msg, comando, args, texto, from, remetente, i
     const isVip = cfg.vips?.includes(remetente);
 
     let db = {};
-    if (fs.existsSync('./dados/usuarios.json')) db = JSON.parse(fs.readFileSync('./dados/usuarios.json'));
+    if (fs.existsSync('./dados/usuarios.json')) db = lerDbRapido();
     if (!db[remetente]) db[remetente] = { nome: nomeUsuario, sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', entradaGrupo: Date.now() };
     if (!db[remetente].entradaGrupo) db[remetente].entradaGrupo = Date.now();
-    fs.writeFileSync('./dados/usuarios.json', JSON.stringify(db, null, 2));
+    salvarDbRapido(db);
 
     const u = db[remetente];
     const tempoGrupo = formatarTempoCompleto(Math.floor((Date.now() - u.entradaGrupo) / 1000));

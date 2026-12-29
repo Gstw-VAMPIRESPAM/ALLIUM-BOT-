@@ -5,8 +5,8 @@ const config = require('../config');
 const { fmtNum, parseValorAposta } = require('./parser_apostas');
 const caminhoDb = './dados/usuarios.json';
 
-function lerDb() { return _lerCache(); }
-function salvarDb(db) { _salvarCache(db); }
+function lerDb() { return lerDbRapido(); }
+function salvarDb(db) { salvarDbRapido(db); }
 
 const JOGOS_MINAS = new Map();
 
@@ -133,7 +133,7 @@ async function comandoMinasMissoes({ from, remetente, msg, comando, args, respon
       salvarDb(db);
     }
 
-    const vitHoje = Math.max(0, (user.vitoriasSeguidas || 0) - (user.missaoVitoriasInicio || 0));
+    const vitHoje = Number(user.vitoriasSeguidas || 0);
     const pegouDiario = user.ultimoDiario && new Date(user.ultimoDiario).toISOString().slice(0, 10) === hoje;
     const c1 = pegouDiario;
     const c2 = vitHoje >= 2;

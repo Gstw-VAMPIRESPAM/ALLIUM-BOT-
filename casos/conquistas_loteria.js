@@ -5,8 +5,8 @@ const config = require('../config');
 const { fmtNum, parseValorAposta } = require('./parser_apostas');
 const caminhoDb = './dados/usuarios.json';
 
-function lerDb() { return _lerCache(); }
-function salvarDb(db) { _salvarCache(db); }
+function lerDb() { return lerDbRapido(); }
+function salvarDb(db) { salvarDbRapido(db); }
 
 const LISTA_CONQUISTAS = [
   { id: 'milionario', nome: '💰 Primeiro Milhão', desc: 'Acumular 1.000.000 🩸 na carteira', premio: 100000, check: u => (u.sangue || 0) >= 1000000 },

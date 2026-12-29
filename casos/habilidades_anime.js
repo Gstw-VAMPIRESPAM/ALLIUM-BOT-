@@ -6,8 +6,8 @@ const { ANIMES_P3 } = require('./animes_p3');
 const { GOLPES_EXTRAS } = require('./animes_extras_golpes');
 const caminhoDb = './dados/usuarios.json';
 
-function lerDb() { return _lerCache(); }
-function salvarDb(db) { _salvarCache(db); }
+function lerDb() { return lerDbRapido(); }
+function salvarDb(db) { salvarDbRapido(db); }
 
 const ANIMES_CATALOGO = { ...ANIMES_P1, ...ANIMES_P2, ...ANIMES_P3 };
 for (const [id, extraHabs] of Object.entries(GOLPES_EXTRAS)) {

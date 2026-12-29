@@ -5,8 +5,8 @@ const config = require('../config');
 const { fmtNum, parseValorAposta } = require('./parser_apostas');
 const caminhoDb = './dados/usuarios.json';
 
-function lerDb() { return _lerCache(); }
-function salvarDb(db) { _salvarCache(db); }
+function lerDb() { return lerDbRapido(); }
+function salvarDb(db) { salvarDbRapido(db); }
 
 const CARTAS_TARO = [
   { nome: '🌕 A Lua de Sangue', msg: 'Os astros favorecem seus instintos! Você recebeu *+15% de Sorte* por 15 minutos!', buff: 15, premio: 5000 },

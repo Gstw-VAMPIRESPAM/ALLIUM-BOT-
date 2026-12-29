@@ -1,17 +1,14 @@
+const { fmtNum } = require('./parser_apostas');
+const { lerDbRapido, salvarDbRapido } = require('./cache_db');
 const fs = require('fs');
 const crypto = require('crypto');
 const config = require('../config');
 const { checarConquistas } = require('./economia');
 const caminhoDb = './dados/usuarios.json';
 
-function lerDb() {
-  if (!fs.existsSync(caminhoDb)) fs.writeFileSync(caminhoDb, JSON.stringify({}));
-  return JSON.parse(fs.readFileSync(caminhoDb));
-}
+function lerDb() { return lerDbRapido(); }
 
-function salvarDb(db) {
-  fs.writeFileSync(caminhoDb, JSON.stringify(db, null, 2));
-}
+function salvarDb(db) { salvarDbRapido(db); }
 
 function garantirUser(db, id, nome) {
   if (!db[id]) {
@@ -44,25 +41,18 @@ async function comandosJogosSangue(sock, msg, comando, args, from, remetente, no
     if (alvo && alvo !== remetente && db[alvo]) {
       const uAlvo = db[alvo];
       return sock.sendMessage(from, {
-        text: '🩸 *CARTEIRA DE @' + alvo.split('@')[0] + '*\n\n' +
-          '💰 *Saldo:* ' + (uAlvo.sangue || 0) + ' 🩸\n' +
-          '⭐ *Nível:* ' + (uAlvo.nivel || 1) + ' | 🎖️ *Título:* ' + (uAlvo.titulo || 'Recém-Transformado'),
+        text: '🩸 *CARTEIRA DE @' + alvo.split('@')[0] + '*\n━━━━━━━━━━━━━━━━━━━━\n👛 *Carteira:* *' + fmtNum(uAlvo.sangue || 0) + ' 🩸*\n🔐 *Cofre:* *' + fmtNum(uAlvo.cofrePessoal || 0) + ' 🩸*\n⭐ *Nível:* *' + (uAlvo.nivel || 1) + '* | 🎖️ _' + (uAlvo.titulo || 'Recém-Transformado') + '_',
         mentions: [alvo]
       }, { quoted: msg });
     }
-
     salvarDb(db);
     return responder(
-      '🩸 *SUA CARTEIRA DE SANGUE*\n\n' +
-      '💰 *Saldo:* ' + user.sangue + ' 🩸\n' +
-      '⭐ *Nível:* ' + user.nivel + ' | 🎖️ *Título:* ' + (user.titulo || 'Recém-Transformado') + '\n' +
-      '🎒 *Bolsa:* ' + (user.escudo || 0) + '🛡️ | ' + (user.cruzes || 0) + '✝️ | ' + (user.capas || 0) + '🧥\n\n' +
-      '🎲 *Jogos disponíveis:*\n' +
-      '• *' + p + 'apostar [valor]* (2x ou 7x)\n' +
-      '• *' + p + 'caraoucoroa [cara/coroa] [valor]* (2x)\n' +
-      '• *' + p + 'dadoaposta [1-6] [valor]* (5x)\n' +
-      '• *' + p + 'slots [valor]* (até 10x)\n' +
-      '• *' + p + 'apostacasada @u [valor]* (Duelo PvP)'
+      '🩸 *CARTEIRA VAMPÍRICA*\n━━━━━━━━━━━━━━━━━━━━\n' +
+      '👛 *Carteira Livre:* *' + fmtNum(user.sangue || 0) + ' 🩸*\n' +
+      '🔐 *Cofre Blindado:* *' + fmtNum(user.cofrePessoal || 0) + ' 🩸*\n' +
+      '🏦 *Investido:* *' + fmtNum(user.investido || 0) + ' 🩸*\n' +
+      '⭐ *Nível:* *' + (user.nivel || 1) + '* | 🎖️ _' + (user.titulo || 'Recém-Transformado') + '_\n\n' +
+      '👉 *' + p + 'perfil* | *' + p + 'cofre* | *' + p + 'mochila* | *' + p + 'loja*'
     );
   }
 

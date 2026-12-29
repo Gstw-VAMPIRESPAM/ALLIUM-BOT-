@@ -30,9 +30,9 @@ function bonusPetDadoGuerra(user) {
   let b = 0, tags = [];
   for (const pt of (user?.petsEquipados || [])) {
     const pwr = calcularPoderPet(pt);
-    if (pt.id === 'wojtek') { const v = Math.round(crypto.randomInt(5, 11) * pwr); b += v; tags.push(`🐻 Wojtek +${v}`); }
-    if (pt.id === 'hidra') { const v = Math.round(crypto.randomInt(8, 16) * pwr); b += v; tags.push(`🐉 Hidra +${v}`); }
-    if (pt.id === 'golem') { const v = Math.round(4 * pwr); b += v; tags.push(`🗿 Golem +${v}`); }
+    if (pt.id === 'wojtek') { const v = Math.min(12, Math.round(crypto.randomInt(2, 6) * pwr)); b += v; tags.push(`🐻 Wojtek +${v}`); }
+    if (pt.id === 'hidra') { const v = Math.min(16, Math.round(crypto.randomInt(4, 9) * pwr)); b += v; tags.push(`🐉 Hidra +${v}`); }
+    if (pt.id === 'golem') { const v = Math.min(10, Math.round(3 * pwr)); b += v; tags.push(`🗿 Golem +${v}`); }
   }
   return { bonus: b, tag: tags.length ? ` (${tags.join(', ')})` : '' };
 }
@@ -138,7 +138,7 @@ async function comandoClasTerritorios({ sock, from, remetente, msg, comando, arg
     const d20 = crypto.randomInt(1, 21), petB = bonusPetDadoGuerra(db[remetente]);
     const pts = d20 + (meu.cla.nivel || 1) + petB.bonus;
     if (ehAtk) c.atkPts += pts; else c.defPts += pts;
-    return responder(`🎲 @${remetente.split('@')[0]} tirou *${d20}*${petB.tag} = *+${pts} pts*!\n📊 *Placar:* 🔴 ${c.atkPts} x 🔵 ${c.defCla ? c.defPts : c.cd + ' (CD)'}`);
+    return responder('🎲 @' + remetente.split('@')[0] + ' rolou:\n• *Dado d20:* *' + d20 + '* + *Clã Nv.' + (meu.cla.nivel || 1) + '*' + (petB.tag ? ' + ' + petB.tag.replace(/[()]/g, '') : '') + ' = *+' + pts + ' pts*!\n📊 *Placar:* 🔴 ' + c.atkPts + ' x 🔵 ' + (c.defCla ? c.defPts : c.cd + ' (Meta)'));
   }
   if (comando === 'coletarterritorio') {
     let tot = 0, qtd = 0;

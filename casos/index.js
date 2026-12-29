@@ -1,8 +1,8 @@
 const { comandoAnagramaPro } = require("./anagrama_pro");
-const { comandoAntiMarcacaoComunicado } = require("./antimarcacao_comunicado");
+const { comandoAntiMarcacaoComunicado, verificarAntiMarcacao } = require("./antimarcacao_comunicado");
 const { comandoPrestigioCd } = require("./prestigio_cd");
 const { comandoSangria } = require("./sangria");
-const { lerDbRapido, forcarBackupAgora } = require("./cache_db");
+const { lerDbRapido, salvarCfgRapido, forcarBackupAgora, resolverIdUsuario } = require("./cache_db");
 const { comandoSubdonoPunicao, verificarPunicaoAtiva } = require('./subdono_punicao');
 const { comandoGolpesVisuais } = require('./golpes_visuais');
 const { comandoNovidadesUteis2 } = require('./novidades_uteis2');
@@ -102,6 +102,63 @@ const cmdsBrincadeiras = [
 const cmdsVip = ['ia', 'grok', 'gemini', 'perguntar', 'ver', 'analisar', 'lerimg', 'ocr', 'resumir', 'corrigir', 'sinopse', 'historia', 'codigo', 'conselho', 'vinil', 'capa', 'capaaudio', 'bass', 'nightcore', 'slowed', 'esquilo', 'robo', 'reverso'];
 
 async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, responder, reagir) {
+  const _cfgTopo = lerConfig();
+  if (!_cfgTopo.subdonos) _cfgTopo.subdonos = [];
+  if (!_cfgTopo.vips) _cfgTopo.vips = [];
+  if (!_cfgTopo.jogosSuspensos) _cfgTopo.jogosSuspensos = {};
+
+  const _idUnico = resolverIdUsuario(msg, msg.key.participant || msg.key.remoteJid || "") || (msg.key.participant || msg.key.remoteJid || "");
+  if (msg.key.participant) msg.key.participant = _idUnico;
+  else msg.key.remoteJid = _idUnico;
+
+  const _pnTopo = msg.key.participantAlt || msg.key.remoteJidAlt || "";
+  const _isGrupoTopo = from.endsWith("@g.us");
+  const _n1 = _idUnico.split(':')[0].split('@')[0].replace(/\D/g, ''); const _n2 = _pnTopo.split(':')[0].split('@')[0].replace(/\D/g, '');
+  const _isDonoTopo = Boolean((config.numeroDono && (_n1 === config.numeroDono || _n2 === config.numeroDono)) || (config.lidDono && _n1 === config.lidDono) || msg.key.fromMe === true);
+  const _isSubTopo = _cfgTopo.subdonos.includes(_idUnico);
+  const _isVipTopo = _isDonoTopo || _isSubTopo || _cfgTopo.vips.includes(_idUnico);
+
+  // Trava total de PV para nao-VIPs
+  const _livrePvTopo = ["dono", "criador", "relatorio", "reportar", "bug", "sugestao", "meuid"];
+  if (!_isGrupoTopo && !_isVipTopo && !_livrePvTopo.includes(comando)) {
+    await reagir("💎");
+    return responder("💎 *No privado (PV), o bot responde apenas ao Dono, Subdonos e VIPs!*\n👉 Use *" + config.prefixo + "dono* para falar com o criador.");
+  }
+
+  // Akinator pausado ate nova atualizacao
+  if (comando === "akinator" || comando === "aki") {
+    await reagir("🛠️");
+    return responder("🛠️ *O jogo Akinator está temporariamente desativado para manutenção e atualização!*");
+  }
+
+  // Comando para suspender/liberar jogos especificos
+  if (comando === "suspenderjogo" || comando === "liberarjogo") {
+    if (!_isDonoTopo && !_isSubTopo) {
+      await reagir("🚫");
+      return responder("🚫 *Apenas Dono ou Subdonos podem suspender ou liberar jogos!*");
+    }
+    const jogoAlvo = (args[0] || "").toLowerCase().replace(/^\*/, "");
+    if (!jogoAlvo) {
+      const lista = Object.keys(_cfgTopo.jogosSuspensos).filter(k => _cfgTopo.jogosSuspensos[k]);
+      return responder("🎮 *SUSPENSÃO DE JOGOS*\n• Usar: *" + config.prefixo + "suspenderjogo [comando]*\n• Liberar: *" + config.prefixo + "liberarjogo [comando]*\n• Suspensos agora: " + (lista.length ? lista.map(j => "*" + j).join(", ") : "_Nenhum_"));
+    }
+    if (comando === "suspenderjogo") {
+      _cfgTopo.jogosSuspensos[jogoAlvo] = true;
+      salvarCfgRapido(_cfgTopo);
+      await reagir("⏸️");
+      return responder("⏸️ *Jogo *" + jogoAlvo + " suspenso com sucesso!* Use *" + config.prefixo + "liberarjogo " + jogoAlvo + "* para reativar.");
+    } else {
+      delete _cfgTopo.jogosSuspensos[jogoAlvo];
+      salvarCfgRapido(_cfgTopo);
+      await reagir("▶️");
+      return responder("▶️ *Jogo *" + jogoAlvo + " liberado novamente!*");
+    }
+  }
+
+  if (_cfgTopo.jogosSuspensos[comando] && !_isDonoTopo) {
+    await reagir("⏸️");
+    return responder("⏸️ *O jogo *" + comando + " está temporariamente suspenso pela staff!*");
+  }
   
   let _jaReagiu = false;
   const _origReagir = reagir;
@@ -131,6 +188,7 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   if (from.endsWith("@g.us") && _cfgPun.sangrias?.[from]?.ativo) { comandoSangria({ sock, from, remetente: _remPun, args: ["_reg"], isDono: true, isSubdono: true, responder: () => {} }).catch(() => {}); }
   if (await comandoAntiMarcacaoComunicado({ sock, from, remetente: _remPun, msg, comando, args: typeof args !== "undefined" ? args : [], texto: typeof texto !== "undefined" ? texto : "", isDono: _ehDonoPun, isSubdono: _ehSubPun, responder, reagir })) { _autoReagir(); return true; }
   if (verificarPunicaoAtiva(_remPun, _ehDonoPun, _ehSubPun)) return;
+  if (await verificarAntiMarcacao(sock, msg, from, _idUnico, _isDonoTopo, _isSubTopo)) return;
   if (await comandoSubdonoPunicao({ sock, from, remetente: _remPun, msg, comando, args: typeof args !== 'undefined' ? args : [], isDono: _ehDonoPun, isSubdono: _ehSubPun, responder, reagir })) { _autoReagir(); return; }
 
   const _cmdsMidiaPv = [
@@ -181,7 +239,7 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   ];
   if (from.endsWith('@g.us') && _cmdsSangueBrinc.includes(comando)) {
     try {
-      const _cfgBr = fs.existsSync('./dados/config_ativa.json') ? JSON.parse(fs.readFileSync('./dados/config_ativa.json', 'utf8')) : {};
+      const _cfgBr = _cfgTopo;
       const _brOff = _cfgBr?.grupos?.[from]?.brincadeiras === false || _cfgBr?.brincadeiras === false;
       if (_brOff) {
         return responder('🚫 *O modo Brincadeiras & Sangue está desativado neste grupo!*\n👉 Um admin pode ativar com *' + config.prefixo + 'brincadeiras on*.');
@@ -393,7 +451,7 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   if (await comandosJogosSangue(sock, msg, comando, args, from, remetente, nomeUsuario, responder, reagir)) return;
   const _remRel = msg.key.participant || msg.key.remoteJid || "";
   let _saldoAntesRel = 0;
-  try { _saldoAntesRel = JSON.parse(require("fs").readFileSync("./dados/usuarios.json","utf8"))[_remRel]?.sangue || 0; } catch {}
+  try { _saldoAntesRel = lerDbRapido()[_remRel]?.sangue || 0; } catch {}
   if (await aplicarReliquiasAntes({ sock, from, remetente: _remRel, msg, comando, responder })) { _autoReagir(); return true; }
   const _resEco = await comandosEconomia(sock, msg, comando, args, texto, from, remetente, nomeUsuario, responder, reagir);
   if (_resEco) { aplicarReliquiasDepois(_remRel, _saldoAntesRel); return; }

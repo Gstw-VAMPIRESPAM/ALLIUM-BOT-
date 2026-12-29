@@ -1,3 +1,4 @@
+const { lerDbRapido, salvarDbRapido } = require('./cache_db');
 const { grupoTemTokenAtivo } = require('./tokens');
 const fs = require('fs');
 const config = require('../config');

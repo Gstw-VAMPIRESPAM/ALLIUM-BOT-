@@ -1,3 +1,4 @@
+const { lerDbRapido, salvarDbRapido } = require('./cache_db');
 const fs = require('fs');
 const path = require('path');
 const { execFile } = require('child_process');
@@ -6,7 +7,7 @@ const { comandosPlay } = require('./play');
 const caminhoDb = './dados/usuarios.json';
 const caminhoClas = './dados/clas.json';
 
-function lerDb() { return fs.existsSync(caminhoDb) ? JSON.parse(fs.readFileSync(caminhoDb)) : {}; }
+function lerDb() { return lerDbRapido(); }
 function lerClas() { return fs.existsSync(caminhoClas) ? JSON.parse(fs.readFileSync(caminhoClas)) : {}; }
 
 function limparTextoFfmpeg(str) {

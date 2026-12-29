@@ -25,16 +25,19 @@ async function comandosMercado(sock, msg, comando, args, texto, from, remetente,
 
   if (comando === 'mochila' || comando === 'inventario') {
     await reagir('🎒');
-    return responder(
-      `🎒 *SUA BOLSA DE RELÍQUIAS*\n\n` +
-      `🛡️ *Alho:* ${user.escudo || 0} | 🧥 *Capa:* ${user.capas || 0} | 💧 *Água Benta:* ${user.aguasBentas || 0}\n` +
-      `✝️ *Cruz:* ${user.cruzes || 0} | ⚜️ *Crucifixo:* ${user.crucifixos || 0} | 📿 *Terço:* ${user.tercos || 0}\n` +
-      `🪢 *Chicote:* ${user.chicotes || 0} | 📕 *Bíblia:* ${user.biblias || 0} | 🍀 *Trevo:* ${user.trevos || 0}\n` +
-      `👑 *Coroa:* ${user.coroas || 0}/5 | 🗿 *Máscara:* ${user.mascaras || 0} | 📜 *Pacto:* ${user.pactos || 0}\n` +
-      `📘 *Tomo:* ${user.tomos || 0} | 💍 *Anel:* ${user.aneis || 0} | 🕯️ *Candelabro:* ${user.candelabros || 0}\n` +
-      `🪃 *Lâmina:* ${user.laminas || 0} | 🧪 *Elixir:* ${user.elixires || 0} | 🪞 *Espelho:* ${user.espelhos || 0}\n` +
-      `⌛ *Ampulheta:* ${user.ampulhetas || 0} | 🌕 *Orbe:* ${user.orbes || 0}`
-    );
+    const cats = [
+      { tit: '🛡️ *Defesa & Proteção*', itens: [['🛡️ Alho', user.escudo], ['🧥 Capa', user.capas], ['🪞 Espelho', user.espelhos], ['🗿 Máscara', user.mascaras], ['💧 Água Benta', user.aguasBentas]] },
+      { tit: '⚔️ *Ataque & Masmorra*', itens: [['✝️ Cruz', user.cruzes], ['⚜️ Crucifixo', user.crucifixos], ['🪢 Chicote', user.chicotes], ['🪃 Lâmina Cruzada', user.laminas], ['🧪 Elixir', user.elixires]] },
+      { tit: '🍀 *Cassino & Sorte*', itens: [['🍀 Trevo', user.trevos], ['🕯️ Candelabro', user.candelabros], ['📜 Pacto', user.pactos], ['🌕 Orbe', user.orbes]] },
+      { tit: '👑 *Relíquias & Especiais*', itens: [['👑 Coroa', user.coroas], ['📕 Bíblia', user.biblias], ['📘 Tomo', user.tomos], ['💍 Anel', user.aneis], ['📿 Terço', user.tercos], ['⌛ Ampulheta', user.ampulhetas]] }
+    ];
+    const blocos = [];
+    for (const c of cats) {
+      const ativos = c.itens.filter(([, q]) => (q || 0) > 0).map(([n, q]) => `• ${n}: *${q}*`);
+      if (ativos.length) blocos.push(c.tit + '\n' + ativos.join('\n'));
+    }
+    if (!blocos.length) return responder(`🎒 *SUA MOCHILA ESTÁ VAZIA*\n👉 Visite *${p}loja* para adquirir relíquias!`);
+    return responder(`🎒 *MOCHILA DE RELÍQUIAS*\n━━━━━━━━━━━━━━━━━━━━\n${blocos.join('\n\n')}`);
   }
 
   if (comando === 'mercado' || comando === 'loja' || comando === 'titulos') {

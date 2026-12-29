@@ -1,3 +1,4 @@
+const { lerDbRapido, salvarDbRapido } = require('./cache_db');
 const fs = require('fs');
 const config = require('../config');
 const { fmtNum } = require('./parser_apostas');
@@ -168,7 +169,7 @@ async function comandoTermoJogo({ sock, from, remetente, msg, comando, args, res
       const keyC = resolverCarteira(db, msg, remetente);
       if (!db[keyC]) db[keyC] = { nome: msg.pushName || 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] };
       db[keyC].sangue = (db[keyC].sangue || 0) + total;
-      fs.writeFileSync(dbP, JSON.stringify(db, null, 2));
+      salvarDbRapido(db);
     } catch {}
 
     return sock.sendMessage(from, {
@@ -200,7 +201,7 @@ async function comandoTermoJogo({ sock, from, remetente, msg, comando, args, res
         const keyC = resolverCarteira(db, msg, remetente);
         if (!db[keyC]) db[keyC] = { nome: msg.pushName || 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] };
         db[keyC].sangue = (db[keyC].sangue || 0) + premioParcial;
-        fs.writeFileSync(dbP, JSON.stringify(db, null, 2));
+        salvarDbRapido(db);
       } catch {}
       txtParcial = '\n🎁 *Prêmio Parcial (' + qtdAcertadas + '/' + qtdAlvos + ' palavra(s)):* *+' + fmtNum(premioParcial) + ' 🩸*!';
     }

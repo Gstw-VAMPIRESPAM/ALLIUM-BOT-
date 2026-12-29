@@ -5,8 +5,8 @@ const config = require('../config');
 const { fmtNum, ehDonoOuBot } = require('./parser_apostas');
 const caminhoDb = './dados/usuarios.json';
 
-function lerDb() { return _lerCache(); }
-function salvarDb(db) { _salvarCache(db); }
+function lerDb() { return lerDbRapido(); }
+function salvarDb(db) { salvarDbRapido(db); }
 
 const ASSALTOS_ATIVOS = new Map();
 const DROPS_ATIVOS = new Map();

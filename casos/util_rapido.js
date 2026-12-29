@@ -1,3 +1,4 @@
+const { lerDbRapido, salvarDbRapido } = require('./cache_db');
 const QUIZ_ATIVOS = new Map();
 let _idxQKey = 0;
 function gerarPerguntaQuizIA() {
@@ -168,7 +169,7 @@ async function comandoUtilRapido({ sock, from, msg, comando, consulta, responder
         const kCart = dbQ[remQ] ? remQ : remQ;
         if (!dbQ[kCart]) dbQ[kCart] = { nome: msg?.pushName || 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] };
         dbQ[kCart].sangue = (dbQ[kCart].sangue || 0) + premio;
-        fs.writeFileSync(dbP, JSON.stringify(dbQ, null, 2));
+        salvarDbRapido(dbQ);
         saldoTxt = '\n🩸 *Recompensa:* *+' + premio.toLocaleString('pt-BR') + ' 🩸* (Saldo: *' + dbQ[kCart].sangue.toLocaleString('pt-BR') + ' 🩸*)';
       } catch {}
 

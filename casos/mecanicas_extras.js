@@ -43,7 +43,7 @@ async function comandoMecanicasExtras({ sock, from, remetente, msg, comando, arg
     const aposta = parseValorAposta(args[0], user.sangue || 0);
     if (!aposta || aposta < 20 || aposta > (user.sangue || 0)) return responder('🏰 Use: *' + p + 'masmorra [valor, %, ½, ¾ ou tudo]*');
     user.sangue -= aposta; salvarDbRapido(db);
-    MASMORRAS_ATIVAS.set(chaveMasm, { aposta, sala: 1, mult: 1.0, armadilha: crypto.randomInt(1, 4) });
+    MASMORRAS_ATIVAS.set(chaveMasm, { aposta, sala: 1, mult: 1.0, armadilha: crypto.randomInt(1, 4), laminaUsada: false });
     return responder('🏰 *MASMORRA — SALA 1/3* (Prêmio: *1.3x*)\n🚪 [ 1 ] [ 2 ] [ 3 ]\n👉 Escolha: *' + p + 'porta 1*, *2* ou *3*!');
   }
   if (comando === 'porta') {
@@ -53,11 +53,19 @@ async function comandoMecanicasExtras({ sock, from, remetente, msg, comando, arg
     if (![1, 2, 3].includes(esc)) return responder('🚪 Escolha *1*, *2* ou *3*!');
     const morcego = (user.petsEquipados || []).find(x => x.id === 'morcego_esc');
     const chanceEscapar = morcego ? Math.min(0.40, 0.15 + (morcego.nivel || 1) * 0.02 + (morcego.ascensao || 0) * 0.03) : 0;
-    if (esc === m.armadilha) {
-      if ((user.laminas || 0) > 0 || Math.random() < chanceEscapar) {
-        if ((user.laminas || 0) > 0) user.laminas -= 1;
+    const caiuArmadilha = (esc === m.armadilha) || (m.sala >= 2 && Math.random() < (m.sala === 2 ? 0.15 : 0.25));
+    if (caiuArmadilha) {
+      let salvou = false;
+      if (!m.laminaUsada && (user.laminas || 0) > 0) {
+        m.laminaUsada = true;
+        user.laminas -= 1;
+        salvou = Math.random() < 0.60;
+      } else if (Math.random() < chanceEscapar) {
+        salvou = true;
+      }
+      if (salvou) {
         salvarDbRapido(db); m.armadilha = crypto.randomInt(1, 4);
-        return responder('🪃🦇 *ESCAPOU DA ARMADILHA NA PORTA ' + esc + '!* Escolha outra porta (*' + p + 'porta 1-3*)!');
+        return responder('🪃🦇 *ESCAPOU POR UM TRIZ DA ARMADILHA NA PORTA ' + esc + '!* _(Limite de 1 Lâmina Cruzada/masmorra)_\nEscolha outra porta (*' + p + 'porta 1-3*)!');
       }
       MASMORRAS_ATIVAS.delete(chaveMasm); user.derrotasSeguidas = (user.derrotasSeguidas || 0) + 1; user.vitoriasSeguidas = 0; salvarDbRapido(db);
       return responder('💀 *ARMADILHA NA PORTA ' + esc + '!* Caiu na Sala ' + m.sala + ' e perdeu *-' + fmtNum(m.aposta) + ' 🩸*!');

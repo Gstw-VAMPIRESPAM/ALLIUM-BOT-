@@ -9,8 +9,8 @@ const { TABELA_NIVEL_PET } = require('./familiares_dados');
 const caminhoDb = './dados/usuarios.json';
 const caminhoClas = './dados/clas.json';
 
-function lerDb() { return _lerCache(); }
-function salvarDb(db) { _salvarCache(db); }
+function lerDb() { return lerDbRapido(); }
+function salvarDb(db) { salvarDbRapido(db); }
 function lerClas() { return fs.existsSync(caminhoClas) ? JSON.parse(fs.readFileSync(caminhoClas)) : {}; }
 
 function calcularBonusJogador(user) {
@@ -114,11 +114,16 @@ async function comandoCassinoPro({ sock, from, remetente, msg, comando, args, re
   }
   if (comando === 'apostar') {
     const db = lerDb();
-    if (!db[remetente]) return responder('❌ Crie seu perfil primeiro!');
+    if (!db[remetente]) { db[remetente] = { nome: 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] }; salvarDb(db); }
     const user = db[remetente];
-    const saldo = user.sangue || 0;
+    const saldo = Number(user.sangue || 0);
+    if (!args[0]) {
+      return responder('🎲 *APOSTA CARMESIM (1 a 100)*\n• *1–2:* 🌌 Jackpot Ancestral (*12x*)\n• *3–6:* 🔥 Jackpot Carmesim (*6x*)\n• *7–46:* 🎰 Vitória (*2x*)\n• *47–100:* 💀 Derrota\n\n👉 Use: *' + p + 'apostar [valor, %, ½, ¾ ou tudo]*');
+    }
     const aposta = parseValorAposta(args[0], saldo);
-    if (!aposta || aposta < 10 || aposta > saldo) {
+    if (!aposta || aposta < 10) return responder('⚠️ *Aposta mínima:* *10 🩸*! (Seu saldo: *' + fmtNum(saldo) + ' 🩸*)');
+    if (aposta > saldo) return responder('❌ *Saldo insuficiente!* Você apostou *' + fmtNum(aposta) + ' 🩸*, mas tem *' + fmtNum(saldo) + ' 🩸*.');
+    if (false) {
       return responder('🎲 *APOSTA CARMESIM (1 a 100)*\n• *1–2:* 🌌 Jackpot Ancestral (*12x*)\n• *3–6:* 🔥 Jackpot Carmesim (*6x*)\n• *7–46:* 🎰 Vitória (*2x*)\n• *47–100:* 💀 Derrota\n\n👉 Use: *' + p + 'apostar [valor, %, ½, ¾ ou tudo]*');
     }
 
@@ -188,26 +193,38 @@ async function comandoCassinoPro({ sock, from, remetente, msg, comando, args, re
 
   if (comando === 'doar' || comando === 'transferir') {
     const db = lerDb();
+    if (!db[remetente]) { db[remetente] = { nome: msg.pushName || 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] }; salvarDb(db); }
     const user = db[remetente];
-    if (!user) return responder('❌ Crie seu perfil primeiro!');
-    const alvo = msg?.message?.extendedTextMessage?.contextInfo?.mentionedJid?.[0] || msg?.message?.extendedTextMessage?.contextInfo?.participant;
-    if (!alvo || alvo === remetente || !db[alvo]) return responder('🤝 Marque um jogador registrado! Ex: *' + p + 'doar @u 50%*');
+    const ctxD = msg?.message?.extendedTextMessage?.contextInfo;
+    const rawAlvo = ctxD?.mentionedJid?.[0] || ctxD?.participant;
+    if (!rawAlvo) return responder('🤝 Marque ou responda um jogador! Ex: *' + p + 'doar @u 50%*');
+    const alvoNum = rawAlvo.split(':')[0].split('@')[0];
+    const alvo = db[rawAlvo] ? rawAlvo : (Object.keys(db).find(k => k.split(':')[0].split('@')[0] === alvoNum) || rawAlvo);
+    if (alvo === remetente) return responder('❌ Você não pode doar para si mesmo!');
+    if (!db[alvo]) db[alvo] = { nome: 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] };
     const valStr = args.find(a => !a.startsWith('@'));
-    const quantia = parseValorAposta(valStr, user.sangue || 0);
-    if (!quantia || quantia < 1 || quantia > (user.sangue || 0)) return responder('❌ Valor inválido!');
-    user.sangue -= quantia;
-    db[alvo].sangue = (db[alvo].sangue || 0) + quantia;
+    const quantia = parseValorAposta(valStr, Number(user.sangue || 0));
+    if (!quantia || quantia < 1) return responder('❌ Informe um valor válido! Ex: *' + p + 'doar @u 500* ou *50%*');
+    if (quantia > Number(user.sangue || 0)) return responder('❌ *Saldo insuficiente!* Você tem *' + fmtNum(user.sangue || 0) + ' 🩸*.');
+    user.sangue = Number(user.sangue || 0) - quantia;
+    db[alvo].sangue = Number(db[alvo].sangue || 0) + quantia;
+    user.doacoesFeitas = (user.doacoesFeitas || 0) + 1;
     salvarDb(db);
     return sock.sendMessage(from, { text: '🤝 *TRANSFERÊNCIA REALIZADA!*\n👤 *Para:* @' + alvo.split('@')[0] + '\n🩸 *Valor:* *' + fmtNum(quantia) + ' 🩸*\n🏦 *Seu saldo:* *' + fmtNum(user.sangue) + ' 🩸*', mentions: [alvo] }, { quoted: msg });
   }
 
   if (['slots', 'slot', 'cniquel', 'cassino'].includes(comando)) {
     const db = lerDb();
-    if (!db[remetente]) return responder('❌ Crie seu perfil primeiro!');
+    if (!db[remetente]) { db[remetente] = { nome: msg.pushName || 'Vampiro', sangue: 150, xp: 0, nivel: 1, titulo: 'Recém-Transformado', titulosObtidos: [] }; salvarDb(db); }
     const user = db[remetente];
-    const saldo = user.sangue || 0;
+    const saldo = Number(user.sangue || 0);
+    if (!args[0]) {
+      return responder('🎰 *CAÇA-NÍQUEL DAS TREVAS*\n• 👑👑👑 ➔ *25x* | 💎💎💎 ➔ *10x*\n• 🩸🩸🩸 / 🦇🦇🦇 ➔ *4x* | ⚰️⚰️⚰️ / 🧄🧄🧄 ➔ *2.5x*\n• *Dupla central* ➔ *1.35x*\n\n👉 Use: *' + p + 'slots [valor, %, ½, ¾ ou tudo]*');
+    }
     const aposta = parseValorAposta(args[0], saldo);
-    if (!aposta || aposta < 10 || aposta > saldo) {
+    if (!aposta || aposta < 10) return responder('⚠️ *Aposta mínima:* *10 🩸*! (Seu saldo: *' + fmtNum(saldo) + ' 🩸*)');
+    if (aposta > saldo) return responder('❌ *Saldo insuficiente!* Você apostou *' + fmtNum(aposta) + ' 🩸*, mas tem *' + fmtNum(saldo) + ' 🩸*.');
+    if (false) {
       return responder('🎰 *CAÇA-NÍQUEL DAS TREVAS*\n• 👑👑👑 ➔ *25x* | 💎💎💎 ➔ *10x*\n• 🩸🩸🩸 / 🦇🦇🦇 ➔ *4x* | ⚰️⚰️⚰️ / 🧄🧄🧄 ➔ *2.5x*\n• *Dupla central* ➔ *1.35x*\n\n👉 Use: *' + p + 'slots [valor, %, ½, ¾ ou tudo]*');
     }
 

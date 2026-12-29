@@ -1,28 +1,32 @@
+const __cdb = require('./casos/cache_db'); global.lerDbRapido = __cdb.lerDbRapido; global.salvarDbRapido = __cdb.salvarDbRapido;
+const _oLog = console.log, _oInfo = console.info;
+console.log = (...a) => { if (/Closing session|Removing old closed session/.test(String(a[0] || ''))) return; _oLog(...a); };
+console.info = (...a) => { if (/Closing session|Removing old closed session/.test(String(a[0] || ''))) return; _oInfo(...a); };
 try { process.loadEnvFile(); } catch {}
 const { default: makeWASocket, useMultiFileAuthState, DisconnectReason, fetchLatestBaileysVersion } = require('@whiskeysockets/baileys');
 const pino = require('pino');
-const fs = require('fs');
 const config = require('./config');
 const { executarCase } = require('./casos/index');
 const { verificarBloqueiosEMute } = require('./casos/moderacao');
 const { verificarAfk } = require('./casos/afk');
 const { respostaInterativaPro } = require('./casos/interativo_pro');
 const { lerCfgRapido } = require('./casos/cache_db');
+const { iniciarLoopSangria } = require('./casos/sangria');
 
 const C = { roxo: '\x1b[38;5;141m', carmesim: '\x1b[38;5;197m', claro: '\x1b[97m', cinza: '\x1b[90m', reset: '\x1b[0m', bold: '\x1b[1m' };
 const cacheGrupos = new Map();
 const _antiFlood = new Map();
 
-function logCaixa(tipo, hora, local, autor, texto) {
-  const cor = tipo === 'COMANDO' ? C.carmesim : C.roxo;
-  const icone = tipo === 'COMANDO' ? '⚡ COMANDO EXECUTADO' : '💬 MENSAGEM RECEBIDA';
-  console.log(
-    `${cor}┌─「 ${C.bold}${icone}${C.reset}${cor} 」───────────────────${C.reset}\n` +
-    `${cor}│${C.reset} 🕒 ${C.claro}${hora}${C.reset} ${C.cinza}|${C.reset} 📍 ${C.roxo}${local}${C.reset}\n` +
-    `${cor}│${C.reset} 👤 ${C.claro}${autor}${C.reset}\n` +
-    `${cor}│${C.reset} 📝 ${C.cinza}${String(texto).slice(0, 120)}${C.reset}\n` +
-    `${cor}└──────────────────────────────────────────${C.reset}`
-  );
+function fmtTempo(ms) {
+  return ms < 1000 ? `${ms}ms` : `${(ms / 1000).toFixed(2)}s`;
+}
+
+function logLinha(tipo, hora, local, autor, texto, duracaoMs = null) {
+  const cor = tipo === 'CMD' ? C.carmesim : C.roxo;
+  const icone = tipo === 'CMD' ? '⚡' : '💬';
+  const tempoStr = duracaoMs !== null ? ` ${C.bold}${cor}(${fmtTempo(duracaoMs)})${C.reset}` : '';
+  const txtLimpo = String(texto).replace(/\s+/g, ' ').slice(0, 65);
+  console.log(`${cor}${icone} [${hora}]${C.reset} ${C.cinza}${local}${C.reset} ${C.roxo}│${C.reset} ${C.claro}${autor}${C.reset}: ${C.cinza}${txtLimpo}${C.reset}${tempoStr}`);
 }
 
 async function iniciarAllium() {
@@ -43,10 +47,13 @@ async function iniciarAllium() {
   });
 
   sock.ev.on('creds.update', saveCreds);
+
+
   sock.ev.on('groups.update', ([ev]) => { if (ev?.id && cacheGrupos.has(ev.id)) cacheGrupos.set(ev.id, { ...cacheGrupos.get(ev.id), ...ev }); });
 
   sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
     if (connection === 'open') {
+      try { iniciarLoopSangria(sock); } catch {}
       console.log(`\n${C.roxo}╔══════════════════════════════════════════════╗${C.reset}`);
       console.log(`${C.roxo}║${C.reset}  🦇 ${C.bold}${C.carmesim}ALLIUM ONLINE — VELOCIDADE MÁXIMA ATIVA${C.reset}  ${C.roxo}║${C.reset}`);
       console.log(`${C.roxo}╚══════════════════════════════════════════════╝${C.reset}\n`);
@@ -59,6 +66,7 @@ async function iniciarAllium() {
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
     if (type !== 'notify') return;
     for (const msg of messages) {
+      const t0 = Date.now();
       try {
         if (!msg?.message || msg.key.remoteJid === 'status@broadcast') continue;
         const from = msg.key.remoteJid;
@@ -75,7 +83,7 @@ async function iniciarAllium() {
 
         const pref = config.prefixo || '*';
         const ehCmd = body.startsWith(pref) && body.length > pref.length;
-        logCaixa(ehCmd ? 'COMANDO' : 'MSG', hora, isGrupo ? 'GRUPO' : 'PRIVADO', nome, body || '[Mídia/Figurinha]');
+        const localTag = isGrupo ? 'GRP' : 'PV';
 
         const cfg = lerCfgRapido();
         const isDono = remetente.includes(config.numeroDono) || remetente.includes(config.lidDono) || msg.key.fromMe;
@@ -92,10 +100,12 @@ async function iniciarAllium() {
           if (Date.now() - ult < 500 && !isDono) continue;
           _antiFlood.set(remetente, Date.now());
           const partes = body.slice(pref.length).trim().split(/\s+/);
-          const comando = (partes[0] || '').toLowerCase();
+          const comando = (partes[0] || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
           const args = partes.slice(1);
           await executarCase(sock, msg, comando, args, args.join(' '), from, nome, responder, reagir);
+          logLinha('CMD', hora, localTag, nome, body, Date.now() - t0);
         } else {
+          logLinha('MSG', hora, localTag, nome, body || '[Mídia/Fig]');
           const limp = body.toLowerCase();
           if (['1', '2', '3', 'pedir', 'parar', 'puxar', 'sacar', 'a', 'b', 'c', 'd'].includes(limp)) {
             await executarCase(sock, msg, limp, [], '', from, nome, responder, reagir);
@@ -104,7 +114,7 @@ async function iniciarAllium() {
           }
         }
       } catch (err) {
-        console.error(`${C.carmesim}❌ Erro:${C.reset}`, err?.message || err);
+        console.error(`${C.carmesim}❌ Erro (${fmtTempo(Date.now() - t0)}):${C.reset}`, err?.message || err);
       }
     }
   });

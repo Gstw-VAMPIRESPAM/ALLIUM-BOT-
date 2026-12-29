@@ -1,3 +1,4 @@
+const { lerDbRapido, salvarDbRapido } = require('./cache_db');
 const AKI_DB = [
   { nome: 'Naruto Uzumaki', real: false, anime: true, game: false, mulher: false, oculos: false, heroi: true, vilao: false, brasil: false, youtube: false, animal: false, poder: true },
   { nome: 'Goku', real: false, anime: true, game: false, mulher: false, oculos: false, heroi: true, vilao: false, brasil: false, youtube: false, animal: false, poder: true },
@@ -163,8 +164,8 @@ async function comandosJogosGrupo(sock, msg, comando, args, texto, from, remeten
     if (!r) return responder('👉 Digite sua resposta! Ex: *' + p + 'resp A* ou *' + p + 'resp V*');
     if (r === q.resp) {
       delete quizzes[from];
-      const db = fs.existsSync('./dados/usuarios.json') ? JSON.parse(fs.readFileSync('./dados/usuarios.json')) : {};
-      if (db[remetente]) { db[remetente].sangue = (db[remetente].sangue || 0) + 400; fs.writeFileSync('./dados/usuarios.json', JSON.stringify(db, null, 2)); }
+      const db = lerDbRapido();
+      if (db[remetente]) { db[remetente].sangue = (db[remetente].sangue || 0) + 400; salvarDbRapido(db); }
       await sock.sendMessage(from, { text: '🎉 *RESPOSTA CERTA!* @' + remetente.split('@')[0] + ' acertou (*' + r + '*) e ganhou *+400 🩸*!', mentions: [remetente] }, { quoted: msg });
       return true;
     }

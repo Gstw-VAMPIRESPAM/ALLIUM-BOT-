@@ -1,3 +1,4 @@
+const { lerDbRapido, salvarDbRapido } = require('./cache_db');
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 const { exec } = require('child_process');
 const fs = require('fs');
@@ -61,7 +62,7 @@ function registrarVitoriaDuo(remetente, premioBase) {
   }
   const total = premioBase + extra;
   u.sangue = (u.sangue || 0) + total;
-  fs.writeFileSync(arq, JSON.stringify(db, null, 2));
+  salvarDbRapido(db);
   return { total, streak: u.duoStreak, bonusMsg };
 }
 
@@ -74,7 +75,7 @@ async function comandosDuolingo(sock, msg, comando, args, texto, from, remetente
   }
 
   if (comando === 'duostatus') {
-    const db = fs.existsSync('./dados/usuarios.json') ? JSON.parse(fs.readFileSync('./dados/usuarios.json')) : {};
+    const db = lerDbRapido();
     const u = db[remetente] || {};
     return responder('🦉 *PERFIL DUOLINGO*\n\n🔥 *Ofensiva:* ' + (u.duoStreak || 0) + ' dia(s)\n✅ *Lições:* ' + (u.duoTotal || 0) + '\n🏆 *Marcos:* 3d (+1.000) | 7d (+3.000) | 15d (+8.000) | 30d (+20.000 🩸)');
   }

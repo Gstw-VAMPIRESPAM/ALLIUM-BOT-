@@ -8,8 +8,8 @@ const { fmtNum, parseValorAposta } = require('./parser_apostas');
 const caminhoDb = './dados/usuarios.json';
 const caminhoClas = './dados/clas.json';
 
-function lerDb() { return _lerCache(); }
-function salvarDb(db) { _salvarCache(db); }
+function lerDb() { return lerDbRapido(); }
+function salvarDb(db) { salvarDbRapido(db); }
 function lerClas() { return fs.existsSync(caminhoClas) ? JSON.parse(fs.readFileSync(caminhoClas)) : {}; }
 function salvarClas(c) { fs.writeFileSync(caminhoClas, JSON.stringify(c, null, 2)); }
 
@@ -66,7 +66,8 @@ async function comandoClasAcoes({ sock, from, remetente, msg, comando, args, res
     if (sub === 'entrar') {
       if (user.cla) return responder('⚠️ Você já está no clã *' + user.cla + '*.');
       const busca = args.slice(1).join(' ').trim().toLowerCase();
-      const alvoCla = Object.values(clas).find(c => c.nome.toLowerCase().includes(busca));
+      const normC = s => String(s || '').normalize('NFD').replace(/[\u0300-\u036f]/g, '').toLowerCase().trim();
+      const alvoCla = Object.values(clas).find(c => normC(c.nome) === normC(busca)) || Object.values(clas).find(c => normC(c.nome).includes(normC(busca)));
       if (!busca || !alvoCla) return responder('❌ Clã não encontrado! Veja a lista em *' + p + 'rankcla*.');
 
       alvoCla.membros.push(remetente);
@@ -181,7 +182,7 @@ async function comandoClasAcoes({ sock, from, remetente, msg, comando, args, res
       );
     }
 
-    const meuCla = clas[user.cla.toLowerCase()];
+    const meuCla = clas[user.cla.toLowerCase()] || Object.values(clas).find(c => c.nome.toLowerCase() === user.cla.toLowerCase() || (c.membros || []).includes(remetente));
     if (!meuCla) {
       delete user.cla;
       salvarDb(db);

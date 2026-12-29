@@ -3,8 +3,8 @@ const fs = require('fs');
 const { TABELA_NIVEL_PET } = require('./familiares_dados');
 const caminhoDb = './dados/usuarios.json';
 
-function lerDb() { return _lerCache(); }
-function salvarDb(db) { _salvarCache(db); }
+function lerDb() { return lerDbRapido(); }
+function salvarDb(db) { salvarDbRapido(db); }
 
 function aplicarPassivasFamiliar(user, saldoAntes, saldoDepois) {
   const eq = Array.isArray(user.petsEquipados) ? user.petsEquipados : [];

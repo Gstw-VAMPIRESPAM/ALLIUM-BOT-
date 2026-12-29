@@ -21,3 +21,9 @@ dados/*.pdf
 dados/*.jpg
 dados/*.png
 dados/*.rgba
+
+.env
+sessao/
+export_allium/
+*.txt
+*.bak*

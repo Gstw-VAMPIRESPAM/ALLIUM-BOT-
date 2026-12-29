@@ -1,3 +1,4 @@
+const { lerDbRapido, salvarDbRapido } = require('./cache_db');
 const fs = require('fs');
 function premiarSangueJogo(jid, min, max) {
   try {
@@ -7,7 +8,7 @@ function premiarSangueJogo(jid, min, max) {
     if (!db[jid]) return 0;
     const ganho = Math.floor(Math.random() * (max - min + 1)) + min;
     db[jid].sangue = (db[jid].sangue || 0) + ganho;
-    fs.writeFileSync(dbP, JSON.stringify(db, null, 2));
+    salvarDbRapido(db);
     return ganho;
   } catch { return 0; }
 }
