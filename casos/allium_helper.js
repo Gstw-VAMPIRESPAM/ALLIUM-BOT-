@@ -63,10 +63,10 @@ function respostaLocalInteligente(q, p) {
       `• *Atividades:* *${p}profissao* (*${p}escolherprof [1-4]* / *${p}trabalharprof*), *${p}pescar*, *${p}roleta* (6h), *${p}taro* (2h), *${p}passe* (*${p}resgatarpasse*) e *${p}conquistas*.`
     );
   }
-  if (/termo|dueto|quarteto|quiz|detetive|anagrama|casar|sorteio|enquete|toimg|vinil|clima/.test(t)) {
+  if (/termo|dueto|quarteto|quiz|detetive|anagrama|stop|abcdario|gartic|cidadedorme|velha|forca|bomba|bandeira|quemdisse|casar|sorteio|enquete|toimg|vinil|clima/.test(t)) {
     return (
       `🎮 *JOGOS & UTILITÁRIOS:*\n\n` +
-      `• *Jogos:* *${p}termo* | *${p}dueto* | *${p}quarteto* (*${p}termoajuda*), *${p}quiz* (20s), *${p}detetive* (*${p}acusar [1-4]*), *${p}anagrama* (*${p}palavra*), *${p}casar @u* e *${p}sorteio [val] [seg]*.\n` +
+      `• *Jogos:* *${p}stop @u* (ABCDário PV), *${p}gartic* (desenho), *${p}cidadedorme*, *${p}bomba*, *${p}velha* (CPU/@u), *${p}forca*, *${p}bandeira*, *${p}quemdisse*, *${p}termo*/*${p}dueto*/*${p}quarteto*, *${p}quiz*, *${p}detetive* e *${p}anagrama*.\n` +
       `• *Mídia & Util:* *${p}toimg* (figurinha->foto), *${p}enquete Pergunta | Op1 | Op2*, *${p}vinil*, *${p}capa*, *${p}clima5 [cidade]*, *${p}previsao* e *${p}livro*.`
     );
   }
@@ -89,7 +89,7 @@ async function comandoAlliumHelper({ msg, comando, responder, reagir }) {
 
   try {
     const temasTxt = Object.values(getTemasMenu2(p)).map(t => t.titulo + '\n' + t.itens).join('\n\n');
-    const extrasNovos = 'Novidades: *territorios (1 a 10), *dominar [1-10] -> *rolardominio (d20), *saquearterritorio [1-10], *guerra @lider -> *aceitarguerra -> *guerrear (d20), *meustitulos, *masmorra -> *porta [1-3] (usa Lamina Cruzada), *escolherbau [1-3], *ajuda [1-8].';
+    const extrasNovos = 'Jogos novos: *stop @u (ABCDário no PV), *gartic (desenho), *cidadedorme (*entrarcidade, *iniciarcidade, *votar), *bomba (passar @u), *velha (solo CPU ou @u), *forca, *bandeira, *quemdisse. Novidades: *territorios (1 a 10), *dominar [1-10] -> *rolardominio (d20), *saquearterritorio [1-10], *guerra @lider -> *aceitarguerra -> *guerrear (d20), *meustitulos, *masmorra -> *porta [1-3] (usa Lamina Cruzada), *escolherbau [1-3], *ajuda [1-8].';
     const prompt = 'Você é o Allium, assistente oficial deste bot de WhatsApp (prefixo "' + p + '"). Responda em português de forma clara, direta, amigável e sem enrolação com base nos comandos abaixo:\n\n' + temasTxt + '\n' + extrasNovos + '\n\nPergunta: ' + pergunta;
     const respIa = await perguntarIA(prompt);
     if (respIa) return responder('🦇 *ALLIUM RESPONDE:*\n\n' + respIa);

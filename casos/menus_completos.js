@@ -70,7 +70,8 @@ function getTemasAjudaParte2(p) {
     '7': '🎮 *7. JOGOS DE GRUPO, IDIOMAS & IA*\n\n' +
       `• *${p}termo* / *${p}dueto* / *${p}quarteto* / *${p}termoen* — Descubra palavras de 5 letras.\n` +
       `• *${p}quiz* (20s) / *${p}rapido* (10s) / *${p}detetive* (*${p}acusar*) / *${p}anagrama* (*${p}palavra*).\n` +
-      `• *${p}velha @u* / *${p}forca* / *${p}akinator* / *${p}impostor @p1 @p2* — Jogos em grupo.\n` +
+      `• *${p}stop @u* (ABCDário no PV) / *${p}gartic* (desenho) / *${p}cidadedorme* (*${p}entrarcidade*/*${p}iniciarcidade*).\n` +
+      `• *${p}velha* (CPU ou @u) / *${p}forca* / *${p}bomba* (batata quente) / *${p}bandeira* / *${p}quemdisse*.\n` +
       `• *${p}duolingo [idioma]* / *${p}duovoz [idioma]* — Treine tradução e pronúncia por áudio.\n` +
       `• *${p}casar @u* (*${p}aceitarcasamento*) / *${p}casal* — Casamento vampírico (+15% caça).\n` +
       `• *${p}allium [dúvida]* — Assistente IA que explica qualquer comando do bot.\n` +
@@ -200,7 +201,8 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `┗━━━━━━━━━━━━━━━━━━━━━━━━━┛\n\n` +
       `┏━━「 🎮 *JOGOS & UTILITÁRIOS* 」━━┓\n` +
       `┃ • *${p}termo* | *${p}dueto* | *${p}quarteto* | *${p}quiz*\n` +
-      `┃ • *${p}rapido* | *${p}detetive* | *${p}anagrama* | *${p}forca*\n` +
+      `┃ • *${p}stop* | *${p}gartic* | *${p}cidadedorme* | *${p}bomba*\n` +
+      `┃ • *${p}velha* | *${p}forca* | *${p}bandeira* | *${p}quemdisse*\n` +
       `┃ • *${p}duolingo* | *${p}duovoz* | *${p}casar* | *${p}correio*\n` +
       `┃ • *${p}previsao* | *${p}livro* | *${p}letra* | *${p}traduzir*\n` +
       `┃ • *${p}brawl* | *${p}fortnite* | *${p}roblox* | *${p}enquete*\n` +
