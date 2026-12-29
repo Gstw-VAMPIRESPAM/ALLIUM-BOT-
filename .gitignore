@@ -27,3 +27,4 @@ sessao/
 export_allium/
 *.txt
 *.bak*
+*.log
