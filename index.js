@@ -1,3 +1,6 @@
+const { processarRespostaBandeiraQuemDisse } = require("./casos/bandeira_quemdisse");
+const { processarJogosDiretosGrupo } = require("./casos/velha_forca_bomba");
+const { processarEntradaSemPrefixo } = require("./casos/jogos_sigilo_pv");
 const __cdb = require('./casos/cache_db'); global.lerDbRapido = __cdb.lerDbRapido; global.salvarDbRapido = __cdb.salvarDbRapido;
 const _oLog = console.log, _oInfo = console.info;
 console.log = (...a) => { if (/Closing session|Removing old closed session/.test(String(a[0] || ''))) return; _oLog(...a); };
@@ -110,6 +113,9 @@ async function iniciarAllium() {
           if (['1', '2', '3', 'pedir', 'parar', 'puxar', 'sacar', 'a', 'b', 'c', 'd'].includes(limp)) {
             await executarCase(sock, msg, limp, [], '', from, nome, responder, reagir);
           } else {
+            if (isGrupo && await processarRespostaBandeiraQuemDisse(sock, msg, from, remetente, body)) continue;
+            if (await processarJogosDiretosGrupo(sock, msg, from, remetente, body)) continue;
+            if (await processarEntradaSemPrefixo(sock, msg, from, remetente, body, isGrupo)) continue;
             await respostaInterativaPro(sock, msg, from, body);
           }
         }

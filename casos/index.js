@@ -1,3 +1,6 @@
+const { comandoBandeiraQuemDisse } = require("./bandeira_quemdisse");
+const { comandoVelhaForcaBomba } = require("./velha_forca_bomba");
+const { comandoJogosSigiloPv, temSessaoPvJogo } = require("./jogos_sigilo_pv");
 const { comandoAnagramaPro } = require("./anagrama_pro");
 const { comandoAntiMarcacaoComunicado, verificarAntiMarcacao } = require("./antimarcacao_comunicado");
 const { comandoPrestigioCd } = require("./prestigio_cd");
@@ -120,7 +123,7 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
 
   // Trava total de PV para nao-VIPs
   const _livrePvTopo = ["dono", "criador", "relatorio", "reportar", "bug", "sugestao", "meuid"];
-  if (!_isGrupoTopo && !_isVipTopo && !_livrePvTopo.includes(comando)) {
+  if (!_isGrupoTopo && !_isVipTopo && !_livrePvTopo.includes(comando) && !temSessaoPvJogo(_idUnico, msg)) {
     await reagir("💎");
     return responder("💎 *No privado (PV), o bot responde apenas ao Dono, Subdonos e VIPs!*\n👉 Use *" + config.prefixo + "dono* para falar com o criador.");
   }
@@ -300,6 +303,9 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   } catch {}
   const _remTB = msg.key.participant || msg.key.remoteJid || "";
   if (await comandoUtilRapido({ sock, from, msg, comando, responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoBandeiraQuemDisse({ sock, from, comando, responder })) { _autoReagir(); return true; }
+  if (await comandoVelhaForcaBomba({ sock, from, remetente: _remTB, msg, comando, responder })) { _autoReagir(); return true; }
+  if (await comandoJogosSigiloPv({ sock, from, remetente: _remTB, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   if (await comandoTermoJogo({ sock, from, remetente: _remTB, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   const _remBAC = msg.key.participant || msg.key.remoteJid || "";
   if (await comandoBossCasamento({ sock, from, remetente: _remBAC, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }

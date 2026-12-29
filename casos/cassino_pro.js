@@ -52,6 +52,9 @@ function registrarResultadoJogo(user, { venceu, jackpot }) {
     return;
   }
   user.derrotasSeguidas = 0;
+  const _hj = new Date().toISOString().slice(0, 10);
+  if (user.vitDiaData !== _hj) { user.vitDiaData = _hj; user.vitoriasDia = 0; }
+  user.vitoriasDia = (user.vitoriasDia || 0) + 1;
   if (jackpot) {
     user.vitoriasSeguidas = 0;
     user.jackpotsSeguidos = Number(user.jackpotsSeguidos || 0) + 1;

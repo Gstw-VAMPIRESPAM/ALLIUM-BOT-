@@ -133,7 +133,7 @@ async function comandoMinasMissoes({ from, remetente, msg, comando, args, respon
       salvarDb(db);
     }
 
-    const vitHoje = Number(user.vitoriasSeguidas || 0);
+    const vitHoje = user.vitDiaData === hoje ? Number(user.vitoriasDia || 0) : Number(user.vitoriasSeguidas || 0);
     const pegouDiario = user.ultimoDiario && new Date(user.ultimoDiario).toISOString().slice(0, 10) === hoje;
     const c1 = pegouDiario;
     const c2 = vitHoje >= 2;
@@ -152,7 +152,7 @@ async function comandoMinasMissoes({ from, remetente, msg, comando, args, respon
     return responder(
       '📜 *MISSÕES DIÁRIAS (' + hoje + ')*\n\n' +
       (c1 ? '✅' : '⬜') + ' 1. Coletar a oferenda diária (*' + p + 'diario*)\n' +
-      (c2 ? '✅' : '⬜') + ' 2. Vencer 2 apostas seguidas (' + Math.min(2, vitHoje) + '/2)\n' +
+      (c2 ? '✅' : '⬜') + ' 2. Vencer 2 apostas/jogos hoje (' + Math.min(2, vitHoje) + '/2)\n' +
       (c3 ? '✅' : '⬜') + ' 3. Pertencer a um Clã (*' + p + 'cla*)\n\n' +
       '🎁 *Recompensa:* *+5.000 🩸* + *300 XP*\n' +
       (user.missaoResgatada ? '✅ _Já resgatada hoje!_' : '👉 Complete tudo e digite *' + p + 'resgatarmissoes*!')
