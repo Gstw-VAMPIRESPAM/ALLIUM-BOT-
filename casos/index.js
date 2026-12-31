@@ -1,3 +1,4 @@
+const { comandoConquistasTitulos } = require('./conquistas_titulos');
 const { comandoPescaLoja } = require("./pesca_loja");
 const { comandoAdivinharNum } = require("./adivinhar_num");
 const { comandoBandeiraQuemDisse } = require("./bandeira_quemdisse");
@@ -331,6 +332,7 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   if (await comandoArtefatosSagrados({ sock, from, remetente: _remAS, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   const _remPS = msg.key.participant || msg.key.remoteJid || "";
   if (await comandoAnagramaPro({ sock, from, remetente: _remPS, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
+  if (await comandoConquistasTitulos({ remetente: _remPS, msg, comando, responder })) { _autoReagir(); return true; }
   if (await comandoPescaLoja({ sock, from, remetente: _remPS, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   if (await comandoPescaSorteio({ sock, from, remetente: _remPS, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   const _remIR = msg.key.participant || msg.key.remoteJid || "";
