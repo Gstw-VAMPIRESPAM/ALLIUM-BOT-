@@ -18,7 +18,7 @@ const { execFileSync } = require('child_process');
 const { downloadMediaMessage } = require('@whiskeysockets/baileys');
 
 async function comandoNovidadesPack({ sock, from, remetente, msg, comando, responder, reagir }) {
-  const cmds = ['efeito', 'figtexto', 'attp', 'impostor', 'duelo', 'encurtar', 'dicionario', 'significado', 'roletagrupo'];
+  const cmds = ['efeito', 'figtexto', 'attp', 'impostor', 'encurtar', 'dicionario', 'significado', 'roletagrupo'];
   if (!cmds.includes(comando)) return false;
 
   const rawMsg = msg?.message?.conversation || msg?.message?.extendedTextMessage?.text || '';

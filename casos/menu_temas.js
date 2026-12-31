@@ -78,7 +78,7 @@ function getTemasMenu2(p) {
         `• *${p}anagrama* (*${p}palavra*) | *${p}desafio* (*${p}resp*)\n` +
         `• *${p}akinator* | *${p}bandeira* | *${p}duolingo* | *${p}duovoz*\n` +
         `• *${p}stop @u* | *${p}gartic* | *${p}cidadedorme* | *${p}bomba*\n` +
-        `• *${p}velha* _(CPU/2P)_ | *${p}forca* | *${p}bandeira* | *${p}quemdisse*\n` +
+        `• *${p}velha* _(CPU/@u/aposta)_ | *${p}forca* | *${p}bandeira* | *${p}quemdisse* | *${p}adivinhar* | *${p}rankjogos*\n` +
         `• *${p}impostor @u* | *${p}participar*\n` +
         `• *${p}casar @u* | *${p}aceitarcasamento* | *${p}casal* | *${p}divorcio*\n` +
         `• *${p}correio* | *${p}sorteio* (*${p}entrarsorteio*) | *${p}drop* (*${p}pegar*)`

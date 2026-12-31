@@ -1,3 +1,4 @@
+const { comandoAdivinharNum } = require("./adivinhar_num");
 const { comandoBandeiraQuemDisse } = require("./bandeira_quemdisse");
 const { comandoVelhaForcaBomba } = require("./velha_forca_bomba");
 const { comandoJogosSigiloPv, temSessaoPvJogo } = require("./jogos_sigilo_pv");
@@ -303,8 +304,9 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   } catch {}
   const _remTB = msg.key.participant || msg.key.remoteJid || "";
   if (await comandoUtilRapido({ sock, from, msg, comando, responder, reagir })) { _autoReagir(); return true; }
+  if (await comandoAdivinharNum({ sock, from, comando, responder })) { _autoReagir(); return true; }
   if (await comandoBandeiraQuemDisse({ sock, from, comando, responder })) { _autoReagir(); return true; }
-  if (await comandoVelhaForcaBomba({ sock, from, remetente: _remTB, msg, comando, responder })) { _autoReagir(); return true; }
+  if (await comandoVelhaForcaBomba({ sock, from, remetente: _remTB, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   if (await comandoJogosSigiloPv({ sock, from, remetente: _remTB, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   if (await comandoTermoJogo({ sock, from, remetente: _remTB, msg, comando, args: typeof args !== "undefined" ? args : [], responder })) { _autoReagir(); return true; }
   const _remBAC = msg.key.participant || msg.key.remoteJid || "";

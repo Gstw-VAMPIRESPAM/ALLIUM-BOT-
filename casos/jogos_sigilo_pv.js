@@ -25,6 +25,7 @@ function somarVitoriaDia(db, jid) {
   const hj = new Date().toISOString().slice(0, 10);
   if (db[jid].vitDiaData !== hj) { db[jid].vitDiaData = hj; db[jid].vitoriasDia = 0; }
   db[jid].vitoriasDia = (db[jid].vitoriasDia || 0) + 1;
+  db[jid].vitoriasJogos = (db[jid].vitoriasJogos || 0) + 1;
 }
 
 async function iniciarRodadaStop(sock, gId) {
@@ -232,7 +233,9 @@ async function comandoJogosSigiloPv({ sock, from, remetente, msg, comando, args,
     if (Object.keys(cd.votos).length < vivos.length) return responder('🗳️ Votou em *' + alvo.nome + '* (' + Object.keys(cd.votos).length + '/' + vivos.length + ')');
     const cnt = {};
     for (const v of Object.values(cd.votos)) cnt[v] = (cnt[v] || 0) + 1;
-    const elim = cd.jogadores.find(j => j.jid === Object.entries(cnt).sort((a, b) => b[1] - a[1])[0][0]);
+    const ord = Object.entries(cnt).sort((a, b) => b[1] - a[1]);
+    if (ord.length > 1 && ord[0][1] === ord[1][1]) { await responder("⚖️ *EMPATE NA VOTAÇÃO!* Ninguém foi eliminado hoje. Anoitecendo..."); await iniciarNoiteCidade(sock, from); return true; }
+    const elim = cd.jogadores.find(j => j.jid === ord[0][0]);
     elim.vivo = false;
     const rV = cd.jogadores.filter(j => j.vivo), ass = rV.filter(j => j.papel === 'Assassino'), ino = rV.filter(j => j.papel !== 'Assassino');
     if (!ass.length || ass.length >= ino.length) {

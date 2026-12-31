@@ -45,14 +45,16 @@ async function processarRespostaBandeiraQuemDisse(sock, msg, from, remetente, bo
   clearTimeout(r.timer);
   const db = lerDbRapido();
   if (db[remetente]) {
-    db[remetente].sangue = (db[remetente].sangue || 0) + 1000;
+    var _prBq = 1000 + (Math.min(200, db[remetente].nivel || 1) * 250);
+    db[remetente].sangue = (db[remetente].sangue || 0) + _prBq;
+    db[remetente].vitoriasJogos = (db[remetente].vitoriasJogos || 0) + 1;
     const hj = new Date().toISOString().slice(0, 10);
     if (db[remetente].vitDiaData !== hj) { db[remetente].vitDiaData = hj; db[remetente].vitoriasDia = 0; }
     db[remetente].vitoriasDia = (db[remetente].vitoriasDia || 0) + 1;
     salvarDbRapido(db);
   }
   await sock.sendMessage(from, {
-    text: '🎉 @' + remetente.split('@')[0] + ' acertou (*' + r.oficial + '*) e ganhou *+1.000 🩸*!',
+    text: '🎉 @' + remetente.split('@')[0] + ' acertou (*' + r.oficial + '*) e ganhou *+` + (typeof _prBq !== "undefined" ? _prBq : 1000).toLocaleString("pt-BR") + ` 🩸*!',
     mentions: [remetente]
   }, { quoted: msg });
   return true;

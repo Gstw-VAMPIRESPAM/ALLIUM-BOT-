@@ -71,7 +71,7 @@ function getTemasAjudaParte2(p) {
       `• *${p}termo* / *${p}dueto* / *${p}quarteto* / *${p}termoen* — Descubra palavras de 5 letras.\n` +
       `• *${p}quiz* (20s) / *${p}rapido* (10s) / *${p}detetive* (*${p}acusar*) / *${p}anagrama* (*${p}palavra*).\n` +
       `• *${p}stop @u* (ABCDário no PV) / *${p}gartic* (desenho) / *${p}cidadedorme* (*${p}entrarcidade*/*${p}iniciarcidade*).\n` +
-      `• *${p}velha* (CPU ou @u) / *${p}forca* / *${p}bomba* (batata quente) / *${p}bandeira* / *${p}quemdisse*.\n` +
+      `• *${p}velha* (CPU ou @u) / *${p}forca* / *${p}bomba* (batata quente) / *${p}bandeira* / *${p}quemdisse* / *${p}adivinhar* / *${p}rankjogos*.\n` +
       `• *${p}duolingo [idioma]* / *${p}duovoz [idioma]* — Treine tradução e pronúncia por áudio.\n` +
       `• *${p}casar @u* (*${p}aceitarcasamento*) / *${p}casal* — Casamento vampírico (+15% caça).\n` +
       `• *${p}allium [dúvida]* — Assistente IA que explica qualquer comando do bot.\n` +

@@ -1,3 +1,4 @@
+const { processarPalpiteNumero } = require("./casos/adivinhar_num");
 const { processarRespostaBandeiraQuemDisse } = require("./casos/bandeira_quemdisse");
 const { processarJogosDiretosGrupo } = require("./casos/velha_forca_bomba");
 const { processarEntradaSemPrefixo } = require("./casos/jogos_sigilo_pv");
@@ -113,6 +114,7 @@ async function iniciarAllium() {
           if (['1', '2', '3', 'pedir', 'parar', 'puxar', 'sacar', 'a', 'b', 'c', 'd'].includes(limp)) {
             await executarCase(sock, msg, limp, [], '', from, nome, responder, reagir);
           } else {
+            if (isGrupo && await processarPalpiteNumero(sock, msg, from, remetente, body)) continue;
             if (isGrupo && await processarRespostaBandeiraQuemDisse(sock, msg, from, remetente, body)) continue;
             if (await processarJogosDiretosGrupo(sock, msg, from, remetente, body)) continue;
             if (await processarEntradaSemPrefixo(sock, msg, from, remetente, body, isGrupo)) continue;
