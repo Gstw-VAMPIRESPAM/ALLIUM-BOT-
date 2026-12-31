@@ -33,7 +33,7 @@ async function comandoPetForja({ sock, from, remetente, msg, comando, args, resp
   if (comando === 'caixapet') {
     const tipo = String(args[0] || '').toLowerCase();
     const custo = PRECOS_CAIXA[tipo];
-    if (!custo) return responder(`📦 *CAIXAS DE FAMILIAR*\n⚪ *${p}caixapet comum* — *1M 🩸*\n🟣 *${p}caixapet epica* — *50M 🩸*\n🟡 *${p}caixapet lendaria* — *2.5B 🩸*\n👑 *${p}caixapet mitica* — *100B 🩸*`);
+    if (!custo) return responder(`📦 *CAIXAS DE FAMILIAR*\n⚪ *${p}caixapet comum* — *1K 🩸*\n🟣 *${p}caixapet epica* — *1M 🩸*\n🟡 *${p}caixapet lendaria* — *1B 🩸*\n👑 *${p}caixapet mitica* — *1T 🩸*`);
     if ((user.sangue || 0) < custo) return responder(`🩸 Saldo insuficiente (*${fmtNum(custo)} 🩸*).`);
     user.sangue -= custo;
     const sorteado = sortearCaixaPet(tipo, user.petsEquipados.length + user.petsGuardados.length);

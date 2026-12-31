@@ -191,7 +191,7 @@ async function comandoMenusCompletos({ sock, from, remetente, msg, comando, resp
       `┃ • *${p}masmorra* (*${p}porta*) | *${p}escolherbau*\n` +
       `┃ • *${p}cla* | *${p}territorios* (*1-10*) | *${p}guerra*\n` +
       `┃ • *${p}pet* | *${p}caixapet* | *${p}habilidades* | *${p}boss*\n` +
-      `┃ • *${p}loja* | *${p}mochila* | *${p}meustitulos*\n` +
+      `┃ • *${p}loja* | *${p}lojatitulos* | *${p}lojapesca* | *${p}meustitulos*\n` +
       `┗━━━━━━━━━━━━━━━━━━━━━━━━━┛\n\n` +
       `┏━━「 🎧 *MÍDIA & FIGURINHAS* 」━━┓\n` +
       `┃ • *${p}play* | *${p}spotify* | *${p}capa* | *${p}vinil*\n` +

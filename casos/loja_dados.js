@@ -30,17 +30,19 @@ function lerEstoqueGlobal12h(forcarReset = false) {
   let dados = fs.existsSync(ESTOQUE_PATH) ? JSON.parse(fs.readFileSync(ESTOQUE_PATH, 'utf8')) : null;
   if (!dados || dados.janela !== janela || forcarReset) {
     const estoque = {};
-    for (const it of TODOS_ITENS_LOJA) estoque[it.id] = crypto.randomInt(0, 6); // 0 a 5 fixo global
-    dados = { janela, estoque };
+    for (const it of TODOS_ITENS_LOJA) estoque[it.id] = crypto.randomInt(0, 6);
+    const caixas = { comum: 10, epica: 5, lendaria: 2, mitica: 1 };
+    dados = { janela, estoque, caixas };
+    if (!dados.caixas) dados.caixas = { comum: 10, epica: 5, lendaria: 2, mitica: 1 };
     fs.writeFileSync(ESTOQUE_PATH, JSON.stringify(dados, null, 2));
   }
-  return { janela, minsRest, estoque: dados.estoque, itens: TODOS_ITENS_LOJA };
+  return { janela, minsRest, estoque: dados.estoque, caixas: dados.caixas || { comum: 10, epica: 5, lendaria: 2, mitica: 1 }, itens: TODOS_ITENS_LOJA };
 }
 
 function baixarEstoqueGlobal12h(id, qtd) {
   const d = lerEstoqueGlobal12h(false);
   d.estoque[id] = Math.max(0, (d.estoque[id] || 0) - qtd);
-  fs.writeFileSync(ESTOQUE_PATH, JSON.stringify({ janela: d.janela, estoque: d.estoque }, null, 2));
+  fs.writeFileSync(ESTOQUE_PATH, JSON.stringify({ janela: d.janela, estoque: d.estoque, caixas: d.caixas }, null, 2));
 }
 
 module.exports = { TODOS_ITENS_LOJA, lerEstoqueGlobal12h, baixarEstoqueGlobal12h, getRotacaoAtual: lerEstoqueGlobal12h };

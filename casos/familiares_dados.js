@@ -38,7 +38,7 @@ const FAMILIARES_POOL = [
   { id: 'urubu', nome: 'Urubu do Pix 🦅💸', raridade: '👑 Mítico', peso: 0.18, desc: 'Responda vitória (*urubudopix): chance de levar 50%' }
 ];
 
-const PRECOS_CAIXA = { comum: 1000000, epica: 50000000, lendaria: 2500000000, mitica: 100000000000 };
+const PRECOS_CAIXA = { comum: 1000, epica: 1000000, lendaria: 1000000000, mitica: 1000000000000 };
 const CUSTO_SLOT_2 = 100000000000000000;
 
 function calcularPoderPet(pet) {

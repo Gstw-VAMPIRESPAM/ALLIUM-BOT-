@@ -112,7 +112,7 @@ async function comandoVisualSpotifyEnquete({ sock, from, remetente, msg, comando
 
     const nomeLimpo = (limparTextoFfmpeg(nomeRaw) || 'Vampiro').slice(0, 22);
     const tituloLimpo = (limparTextoFfmpeg(tituloEquipado) || 'Recem-Transformado').slice(0, 34);
-    const claLimpo = (limparTextoFfmpeg(claNome) || 'Sem Cla').slice(0, 20);
+    const claLimpo = (claNome === 'Sem Cla' ? 'Sem Cla' : (limparTextoFfmpeg(claNome) || 'Cla Imperial')).slice(0, 20);
     const saldoLimpo = limparTextoFfmpeg(saldoFmt.replace(",", "."));
     const xpLimpo = limparTextoFfmpeg(fmtEscala(xpAtual) + ' / ' + fmtEscala(xpProx));
     const terrObj = fs.existsSync("./dados/territorios.json") ? JSON.parse(fs.readFileSync("./dados/territorios.json")) : {}; const qtdTerr = claNome !== "Sem Cla" ? Object.values(terrObj).filter(t => t.donoCla === claNome.toLowerCase()).length : 0; const pctXp = Math.min(10, Math.round((xpAtual / Math.max(1, xpProx)) * 10)); const barraXp = "|".repeat(pctXp) + ".".repeat(10 - pctXp); const coroasTxt = Math.min(5, u.coroas || 0) + "/5  |  Territorios " + qtdTerr + "/10";

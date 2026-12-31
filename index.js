@@ -105,12 +105,14 @@ async function iniciarAllium() {
           _antiFlood.set(remetente, Date.now());
           const partes = body.slice(pref.length).trim().split(/\s+/);
           const comando = (partes[0] || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
+          if (/^[1-9]$/.test(comando) && await processarJogosDiretosGrupo(sock, msg, from, remetente, comando)) continue;
           const args = partes.slice(1);
           await executarCase(sock, msg, comando, args, args.join(' '), from, nome, responder, reagir);
           logLinha('CMD', hora, localTag, nome, body, Date.now() - t0);
         } else {
           logLinha('MSG', hora, localTag, nome, body || '[Mídia/Fig]');
           const limp = body.toLowerCase();
+          if (await processarJogosDiretosGrupo(sock, msg, from, remetente, body)) continue;
           if (['1', '2', '3', 'pedir', 'parar', 'puxar', 'sacar', 'a', 'b', 'c', 'd'].includes(limp)) {
             await executarCase(sock, msg, limp, [], '', from, nome, responder, reagir);
           } else {

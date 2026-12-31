@@ -6,7 +6,7 @@ function getTemasMenu2(p) {
       itens:
         `• *${p}saldo* | *${p}extrato* | *${p}perfil* | *${p}card* _(Cartão PNG)_ | *${p}rank*\n` +
         `• *${p}diario* | *${p}streak* | *${p}roleta* _(6h)_ | *${p}taro* _(2h)_\n` +
-        `• *${p}cacar* | *${p}pescar* | *${p}bau* | *${p}passe* | *${p}resgatarpasse*\n` +
+        `• *${p}cacar* | *${p}pescar* | *${p}lojapesca* | *${p}areapesca* | *${p}rankpesca* | *${p}bau* | *${p}passe* | *${p}resgatarpasse*\n` +
         `• *${p}conquistas* | *${p}missoes* | *${p}resgatarmissoes* | *${p}resgatarcodigo*\n` +
         `• *${p}profissao* | *${p}escolherprof* | *${p}trabalharprof*\n` +
         `• *${p}cofre* | *${p}guardar* | *${p}sacarcofre* | *${p}investir* | *${p}resgatar*\n` +
@@ -63,7 +63,7 @@ function getTemasMenu2(p) {
       titulo: '🛡️ 6. LOJA, MERCADO CLANDESTINO & RELÍQUIAS',
       alias: ['loja', 'reliquias', 'itens', '6'],
       itens:
-        `• *${p}loja* | *${p}comprar* | *${p}equipar* | *${p}mochila* | *${p}forjar*\n` +
+        `• *${p}loja* | *${p}lojatitulos* | *${p}meustitulos* | *${p}comprar* | *${p}equipar* | *${p}mochila* | *${p}forjar*\n` +
         `• *${p}mercadonegro* | *${p}comprarsombrio [1-4]*\n` +
         `• *${p}cruz @u* _(10m)_ | *${p}crucifixo @u* _(30m)_ | *${p}terco @u* _(1h)_\n` +
         `• *${p}espelho* _(Reflete selos)_ | *${p}tomo* _(Zera cooldowns)_ | *${p}libertar @u*\n` +

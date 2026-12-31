@@ -17,7 +17,7 @@ function taxaHoraUsuario(u) {
   let taxa = 0.04; // 4% por hora
   const serp = (u.petsEquipados || []).find(x => x.id === 'serpente_dourada');
   if (serp) taxa += Math.min(0.025, 0.01 + (serp.nivel || 1) * 0.001 + (serp.ascensao || 0) * 0.002);
-  if (u.profissao === '1') taxa += 0.005; // +0.5% Alquimista
+  if (u.profissao === '1') taxa += 0.005; if (u.profissao === '8') taxa += 0.01; // +0.5% Alquimista
   return taxa;
 }
 

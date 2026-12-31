@@ -24,7 +24,7 @@ function calcularBonusJogador(user) {
   if (user.buffTrevoAte > agora) { sorteExtra += user.buffTrevoPct || 15; ativos.push('🍀 Trevo'); }
   if (user.buffTaroAte > agora) { sorteExtra += user.buffTaroPct || 15; ativos.push('🔮 Tarô'); }
   if (user.luaCheiaPetAte > agora) { sorteExtra += 20; ativos.push('🌕 Lua Cheia'); }
-  if (user.profissao === '3') { sorteExtra += 8; ativos.push('🎰 Mestre Cassino'); }
+  if (user.profissao === '3') { sorteExtra += 8; ativos.push('🎰 Mestre Cassino'); } if ((user.buffPermSorte || 0) > 0) { sorteExtra += user.buffPermSorte; ativos.push('🍀 Leilão +' + user.buffPermSorte + '%'); } if ((user.buffPermLucro || 0) > 0) { lucroExtraPct += user.buffPermLucro; ativos.push('💰 Leilão +' + user.buffPermLucro + '%'); }
 
   if (user.cla) {
     const meuCla = lerClas()[user.cla.toLowerCase()];
