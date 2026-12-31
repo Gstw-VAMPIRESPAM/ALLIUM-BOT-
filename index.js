@@ -68,11 +68,13 @@ async function iniciarAllium() {
   });
 
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
-    if (type !== 'notify') return;
+    if (type !== 'notify' && type !== 'append') return;
     for (const msg of messages) {
       const t0 = Date.now();
       try {
         if (!msg?.message || msg.key.remoteJid === 'status@broadcast') continue;
+        const tsMsg = Number(msg.messageTimestamp || 0) * 1000;
+        if (type === 'append' && tsMsg > 0 && Date.now() - tsMsg > 20000) continue;
         const from = msg.key.remoteJid;
         const isGrupo = from.endsWith('@g.us');
         const remetente = msg.key.participant || from;
