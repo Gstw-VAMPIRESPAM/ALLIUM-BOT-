@@ -53,8 +53,10 @@ async function comandoPescaSorteio({ sock, from, remetente, msg, comando, args, 
       } else {
         msgAnzol = '(-100 🩸 e cooldown de +5s)!';
       }
+      const alertasMandi = verificarConquistasUsuario(u, db);
       salvarDbRapido(db);
-      return responder(`🐟⚡ *ARGH!!* Você pescou um *MANDI* em *${areaAtual.nome}* ${msgAnzol}`);
+      const txtMandi = alertasMandi.length ? '\n\n' + alertasMandi.join('\n') : '';
+      return responder(`🐟⚡ *ARGH!!* Você pescou um *MANDI* em *${areaAtual.nome}* ${msgAnzol}${txtMandi}`);
     }
 
     const temLuxo = (gear.iscasLuxo || 0) > 0;

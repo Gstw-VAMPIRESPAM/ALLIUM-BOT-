@@ -35,6 +35,7 @@ function verificarConquistasUsuario(u, db) {
   if (pescas >= 100) desbloquearSecreto(u, '🌊 Lobo dos Mares Abissais (Segredo)', alertas);
   if (pescas >= 500) desbloquearSecreto(u, '🔱 Mestre Supremo das Marés (Segredo)', alertas);
   if (mandis >= 3) desbloquearSecreto(u, '🐟⚡ Vítima Oficial do Mandi (Segredo)', alertas);
+  if (mandis >= 5) desbloquearSecreto(u, 'só mandí, só mandí.. 🐟⚡', alertas);
   if (maxKg >= 10000) desbloquearSecreto(u, '🐋 Pescador de Toneladas (Segredo)', alertas);
   if (maxKg >= 500000) desbloquearSecreto(u, '🌌 Caçador de Leviatãs Cósmicos (Segredo)', alertas);
   if (albumCount >= 25) desbloquearSecreto(u, '📖 Biólogo do Abismo (25+ Espécies)', alertas);
