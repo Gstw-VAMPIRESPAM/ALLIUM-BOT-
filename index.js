@@ -75,7 +75,11 @@ async function iniciarAllium() {
       (async () => {
       const t0 = Date.now();
       try {
-        if (!msg?.message || msg.key.remoteJid === 'status@broadcast' || msg.key.fromMe) return;
+        if (!msg?.message || msg.key.remoteJid === 'status@broadcast') return;
+        const _mPre = msg.message?.ephemeralMessage?.message || msg.message?.viewOnceMessageV2?.message || msg.message;
+        const _bPre = (_mPre?.conversation || _mPre?.extendedTextMessage?.text || _mPre?.imageMessage?.caption || _mPre?.videoMessage?.caption || '').trim();
+        const _pPre = config.prefixo || '*';
+        if (msg.key.fromMe && !_bPre.startsWith(_pPre)) return;
         const msgId = msg.key.id;
         if (msgId && _msgsVistas.has(msgId)) return;
         if (msgId) { _msgsVistas.add(msgId); if (_msgsVistas.size > 1000) _msgsVistas.clear(); }
@@ -124,13 +128,13 @@ async function iniciarAllium() {
             const heapMb = (mem.heapUsed / 1048576).toFixed(1);
             const statusVel = procMs < 150 ? '🟢 Ultra Rápido' : procMs < 500 ? '🟡 Estável' : '🔴 Oscilando';
             const txtPing =
-              '╔═══「 🏓 *PONG — ALLIUM SPEED* 」═══╗\n' +
-              '║ ⚡ *Processamento:* *' + procMs + ' ms* (' + statusVel + ')\n' +
-              '║ ⏱️ *Tempo Online:* *' + d + 'd ' + h + 'h ' + m + 'm ' + s + 's*\n' +
-              '║ 🧠 *Memória RAM:* *' + rssMb + ' MB* _(Heap: ' + heapMb + ' MB)_\n' +
-              '║ 🏰 *Grupos em Cache:* *' + cacheGrupos.size + ' ativo(s)*\n' +
-              '║ ⚙️ *Motor:* Node ' + process.version + ' | Baileys MD\n' +
-              '╚═══════════════════════════════╝';
+              '╭─「 🏓 *PONG — ALLIUM SPEED* 」─╮\n' +
+              '│ ⚡ *Proc.:* *' + procMs + ' ms* (' + statusVel + ')\n' +
+              '│ ⏱️ *Online:* *' + d + 'd ' + h + 'h ' + m + 'm ' + s + 's*\n' +
+              '│ 🧠 *RAM:* *' + rssMb + ' MB* _(Heap: ' + heapMb + ' MB)_\n' +
+              '│ 🏰 *Grupos:* *' + cacheGrupos.size + ' ativo(s)*\n' +
+              '│ ⚙️ *Motor:* Node ' + process.version + ' | Baileys\n' +
+              '╰─────────────────────────╯';
             await sock.sendMessage(from, { text: txtPing }, { quoted: msg });
             logLinha('CMD', hora, localTag, nome, body, Date.now() - t0);
             return;
