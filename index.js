@@ -44,11 +44,11 @@ async function iniciarAllium() {
     logger: pino({ level: 'silent' }),
     browser: ['Allium', 'Chrome', '120.0'],
     syncFullHistory: false,
-    fireInitQueries: false,
     markOnlineOnConnect: true,
     defaultQueryTimeoutMs: 15000,
     shouldIgnoreJid: j => !j || j.endsWith('@broadcast') || j === 'status@broadcast',
     getMessage: async () => undefined,
+    retryRequestDelayMs: 250,
     cachedGroupMetadata: async (jid) => cacheGrupos.get(jid)
   });
 
@@ -59,6 +59,7 @@ async function iniciarAllium() {
     if (connection === 'open') {
       _bootTs = Date.now();
       try { iniciarLoopSangria(sock); } catch {}
+      sock.groupFetchAllParticipating().then(gs => { for (const [k, v] of Object.entries(gs || {})) cacheGrupos.set(k, v); }).catch(() => {});
       console.log('\n' + C.roxo + '╔══════════════════════════════════════════════╗' + C.reset);
       console.log(C.roxo + '║' + C.reset + '  🦇 ' + C.bold + C.carmesim + 'ALLIUM ONLINE — VELOCIDADE MÁXIMA ATIVA' + C.reset + '  ' + C.roxo + '║' + C.reset);
       console.log(C.roxo + '╚══════════════════════════════════════════════╝' + C.reset + '\n');
