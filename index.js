@@ -115,8 +115,23 @@ async function iniciarAllium() {
           _antiFlood.set(remetente, Date.now());
           const partes = body.slice(pref.length).trim().split(/\s+/);
           if (partes[0]?.toLowerCase() === 'ping') {
-            const pIni = Date.now();
-            await sock.sendMessage(from, { text: '🏓 *PONG!* ⚡ *' + (Date.now() - pIni) + 'ms* (Proc: ' + (Date.now() - t0) + 'ms) | 🧠 *' + (process.memoryUsage().rss / 1048576).toFixed(1) + ' MB*' }, { quoted: msg });
+            reagir('🏓');
+            const procMs = Math.max(1, Date.now() - t0);
+            const up = process.uptime();
+            const d = Math.floor(up / 86400), h = Math.floor((up % 86400) / 3600), m = Math.floor((up % 3600) / 60), s = Math.floor(up % 60);
+            const mem = process.memoryUsage();
+            const rssMb = (mem.rss / 1048576).toFixed(1);
+            const heapMb = (mem.heapUsed / 1048576).toFixed(1);
+            const statusVel = procMs < 150 ? '🟢 Ultra Rápido' : procMs < 500 ? '🟡 Estável' : '🔴 Oscilando';
+            const txtPing =
+              '╔═══「 🏓 *PONG — ALLIUM SPEED* 」═══╗\n' +
+              '║ ⚡ *Processamento:* *' + procMs + ' ms* (' + statusVel + ')\n' +
+              '║ ⏱️ *Tempo Online:* *' + d + 'd ' + h + 'h ' + m + 'm ' + s + 's*\n' +
+              '║ 🧠 *Memória RAM:* *' + rssMb + ' MB* _(Heap: ' + heapMb + ' MB)_\n' +
+              '║ 🏰 *Grupos em Cache:* *' + cacheGrupos.size + ' ativo(s)*\n' +
+              '║ ⚙️ *Motor:* Node ' + process.version + ' | Baileys MD\n' +
+              '╚═══════════════════════════════╝';
+            await sock.sendMessage(from, { text: txtPing }, { quoted: msg });
             logLinha('CMD', hora, localTag, nome, body, Date.now() - t0);
             return;
           }
