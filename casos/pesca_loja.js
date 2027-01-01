@@ -6,7 +6,7 @@ const { lerDbRapido, salvarDbRapido } = require('./cache_db');
 const VARA_GRAMA = { id: 'grama', nome: 'Vara de Grama 🌱', preco: 0, quebra: 0, raridade: 0, maxProf: 150, desc: 'Grátis (até 150m | vulnerável a Carpa/Peixe-Boi)' };
 const VARAS_PESCA = {
   '1': { id: 'madeira', nome: 'Vara de Madeira 🪵', preco: 800, quebra: 0.22, raridade: 0.12, maxProf: 450, desc: 'Até 450m | +12% raros (Peixe-Boi come!)' },
-  '2': { id: 'bambu', nome: 'Vara de Bambu 🎋', preco: 6000, quebra: 0.17, raridade: 0.28, maxProf: 1200, desc: 'Até 1.200m | +28% raros (resiste Peixe-Boi)' },
+  '2': { id: 'bambu', nome: 'Vara de Bambu 🎋', preco: 6000, quebra: 0.17, raridade: 0.28, maxProf: 1200, desc: 'Até 1.200m | +28% raros (Peixe-Boi devora!)' },
   '3': { id: 'fibra', nome: 'Vara de Fibra de Vidro 🧵', preco: 30000, quebra: 0.14, raridade: 0.45, maxProf: 2800, desc: 'Até 2.800m | +45% raros' },
   '4': { id: 'carbono', nome: 'Vara de Carbono 🎣', preco: 150000, quebra: 0.11, raridade: 0.65, maxProf: 5200, desc: 'Até 5.200m | +65% raros' },
   '5': { id: 'titanio', nome: 'Vara de Titânio ⚡', preco: 750000, quebra: 0.08, raridade: 0.90, maxProf: 8500, desc: 'Até 8.500m | +90% raros' },

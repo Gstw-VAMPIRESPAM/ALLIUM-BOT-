@@ -160,7 +160,7 @@ async function comandoPescaSorteio({ sock, from, remetente, msg, comando, args, 
     }
 
     // Debuff do Peixe-Boi Amazônico com Vara de Grama ou Vara de Madeira!
-    if (pEscolhido.nome.includes('Peixe-Boi') && (varaAtual.id === 'grama' || varaAtual.id === 'madeira')) {
+    if (pEscolhido.nome.includes('Peixe-Boi') && (['grama', 'madeira', 'bambu'].includes(varaAtual.id))) {
       const nomeVaraComida = varaAtual.nome;
       gear.vara = null;
       u.pescaCdAte = Date.now() + 55000; // 10s + 45s
