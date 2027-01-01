@@ -73,7 +73,7 @@ async function comandoConquistasTitulos({ remetente, msg, comando, responder }) 
   const u = db[remetente];
 
   if (comando === 'pricarmesim' || comando === 'priametista') {
-    if (!u.casadoCom) return responder(`💔 Este segredo exige que você esteja *casado(a)*! Use *${p}casar @alguem* primeiro.`);
+    if (!u.conjuge && !u.casadoCom) return responder(`💔 Este segredo exige que você esteja *casado(a)*! Use *${p}casar @alguem* primeiro.`);
     const tit = comando === 'pricarmesim' ? '👑💫príncipe carmesim 🍁♥️' : '👑✨princesa ametista💜🪻';
     if (!Array.isArray(u.titulosObtidos)) u.titulosObtidos = [];
     const novo = !u.titulosObtidos.includes(tit);
