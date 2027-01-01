@@ -41,7 +41,7 @@ async function comandoPescaSorteio({ sock, from, remetente, msg, comando, args, 
     const areaAtual = sortearAreaEvento(gear.sonar);
 
     // Evento Armadilha do Mandi (10% chance)
-    if (crypto.randomInt(1, 101) <= 10) {
+    if (crypto.randomInt(1, 101) <= 6) {
       u.sangue = Math.max(0, (u.sangue || 0) - 100); u.totalMandis = (u.totalMandis || 0) + 1; u.totalPescas = (u.totalPescas || 0) + 1;
       u.pescaCdAte = Date.now() + 15000; // 10s + 5s extra
       let msgAnzol = 'e levou *+5s* de cooldown por causa da ferroada!';

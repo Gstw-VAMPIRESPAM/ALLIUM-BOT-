@@ -71,16 +71,17 @@ async function iniciarAllium() {
   sock.ev.on('messages.upsert', async ({ messages, type }) => {
     if (type !== 'notify' && type !== 'append') return;
     for (const msg of messages) {
+      (async () => {
       const t0 = Date.now();
       try {
-        if (!msg?.message || msg.key.remoteJid === 'status@broadcast') continue;
+        if (!msg?.message || msg.key.remoteJid === 'status@broadcast' || msg.key.fromMe) return;
         const msgId = msg.key.id;
-        if (msgId && _msgsVistas.has(msgId)) continue;
+        if (msgId && _msgsVistas.has(msgId)) return;
         if (msgId) { _msgsVistas.add(msgId); if (_msgsVistas.size > 1000) _msgsVistas.clear(); }
 
         const tsRaw = Number(msg.messageTimestamp?.low ?? msg.messageTimestamp ?? 0);
         const tsMs = tsRaw > 1e12 ? tsRaw : tsRaw * 1000;
-        if (tsMs > 0 && (tsMs < _bootTs - 5000 || Date.now() - tsMs > 20000)) continue;
+        if (tsMs > 0 && (tsMs < _bootTs - 5000 || Date.now() - tsMs > 20000)) return;
 
         const from = msg.key.remoteJid;
         const isGrupo = from.endsWith('@g.us');
@@ -101,7 +102,7 @@ async function iniciarAllium() {
         const isDono = remetente.includes(config.numeroDono) || remetente.includes(config.lidDono) || msg.key.fromMe;
         const isSub = (cfg.subdonos || []).includes(remetente);
 
-        if (await verificarBloqueiosEMute(sock, msg, from, remetente, isDono, isSub)) continue;
+        if (await verificarBloqueiosEMute(sock, msg, from, remetente, isDono, isSub)) return;
         verificarAfk(sock, msg, from, remetente, nome).catch(() => {});
 
         const responder = (txt) => sock.sendMessage(from, { text: txt }, { quoted: msg });
@@ -109,30 +110,31 @@ async function iniciarAllium() {
 
         if (ehCmd) {
           const ult = _antiFlood.get(remetente) || 0;
-          if (Date.now() - ult < 400 && !isDono) continue;
+          if (Date.now() - ult < 400 && !isDono) return;
           _antiFlood.set(remetente, Date.now());
           const partes = body.slice(pref.length).trim().split(/\s+/);
           const comando = (partes[0] || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
-          if (/^[1-9]$/.test(comando) && await processarJogosDiretosGrupo(sock, msg, from, remetente, comando)) continue;
+          if (/^[1-9]$/.test(comando) && await processarJogosDiretosGrupo(sock, msg, from, remetente, comando)) return;
           const args = partes.slice(1);
           await executarCase(sock, msg, comando, args, args.join(' '), from, nome, responder, reagir);
           logLinha('CMD', hora, localTag, nome, body, Date.now() - t0);
         } else {
           logLinha('MSG', hora, localTag, nome, body || '[Mídia/Fig]');
           const limp = body.toLowerCase();
-          if (await processarJogosDiretosGrupo(sock, msg, from, remetente, body)) continue;
+          if (await processarJogosDiretosGrupo(sock, msg, from, remetente, body)) return;
           if (['1', '2', '3', 'pedir', 'parar', 'puxar', 'sacar', 'a', 'b', 'c', 'd'].includes(limp)) {
             await executarCase(sock, msg, limp, [], '', from, nome, responder, reagir);
           } else {
-            if (isGrupo && await processarPalpiteNumero(sock, msg, from, remetente, body)) continue;
-            if (isGrupo && await processarRespostaBandeiraQuemDisse(sock, msg, from, remetente, body)) continue;
-            if (await processarEntradaSemPrefixo(sock, msg, from, remetente, body, isGrupo)) continue;
+            if (isGrupo && await processarPalpiteNumero(sock, msg, from, remetente, body)) return;
+            if (isGrupo && await processarRespostaBandeiraQuemDisse(sock, msg, from, remetente, body)) return;
+            if (await processarEntradaSemPrefixo(sock, msg, from, remetente, body, isGrupo)) return;
             await respostaInterativaPro(sock, msg, from, body);
           }
         }
       } catch (err) {
         console.error(C.carmesim + '❌ Erro (' + fmtTempo(Date.now() - t0) + '):' + C.reset, err?.message || err);
       }
+      })();
     }
   });
 }
