@@ -64,7 +64,7 @@ function ehDonoOuBot(msg, remetente) {
   if (numDono && candidatos.some(n => n === numDono || n.endsWith(numDono) || numDono.endsWith(n))) {
     try {
       const lid = String(msg?.key?.participant || msg?.key?.remoteJid || '');
-      if (lid.endsWith('@lid')) fs.writeFileSync('./dados/dono_lid.txt', lid.split(':')[0]);
+      if (lid.endsWith('@lid') && !global._lidDonoOk) { global._lidDonoOk = true; fs.writeFile('./dados/dono_lid.txt', lid.split(':')[0], () => {}); }
     } catch {}
     return true;
   }

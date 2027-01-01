@@ -113,6 +113,12 @@ async function iniciarAllium() {
           if (Date.now() - ult < 400 && !isDono) return;
           _antiFlood.set(remetente, Date.now());
           const partes = body.slice(pref.length).trim().split(/\s+/);
+          if (partes[0]?.toLowerCase() === 'ping') {
+            const pIni = Date.now();
+            await sock.sendMessage(from, { text: '🏓 *PONG!* ⚡ *' + (Date.now() - pIni) + 'ms* (Proc: ' + (Date.now() - t0) + 'ms) | 🧠 *' + (process.memoryUsage().rss / 1048576).toFixed(1) + ' MB*' }, { quoted: msg });
+            logLinha('CMD', hora, localTag, nome, body, Date.now() - t0);
+            return;
+          }
           const comando = (partes[0] || '').toLowerCase().normalize('NFD').replace(/[\u0300-\u036f]/g, '');
           if (/^[1-9]$/.test(comando) && await processarJogosDiretosGrupo(sock, msg, from, remetente, comando)) return;
           const args = partes.slice(1);

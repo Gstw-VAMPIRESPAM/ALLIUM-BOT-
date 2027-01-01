@@ -168,7 +168,7 @@ async function executarCase(sock, msg, comando, args, texto, from, nomeUsuario, 
   
   let _jaReagiu = false;
   const _origReagir = reagir;
-  reagir = async (em) => { _jaReagiu = true; return _origReagir(em); };
+  reagir = (em) => { _jaReagiu = true; _origReagir(em).catch(() => {}); return Promise.resolve(); };
   const _autoReagir = () => {
     if (_jaReagiu) return;
     _jaReagiu = true;
