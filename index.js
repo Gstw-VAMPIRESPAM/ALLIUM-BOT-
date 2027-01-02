@@ -68,6 +68,7 @@ async function iniciarAllium() {
       console.log(C.roxo + '╚══════════════════════════════════════════════╝' + C.reset + '\n');
     } else if (connection === 'close') {
       const code = lastDisconnect?.error?.output?.statusCode;
+        console.log(C.carmesim + '⚠️ [CONEXÃO FECHADA] Código: ' + (code || 'rede') + ' — reconectando em 2.5s...' + C.reset);
       if (code !== DisconnectReason.loggedOut) setTimeout(iniciarAllium, 2500);
     }
   });
@@ -89,7 +90,7 @@ async function iniciarAllium() {
 
         const tsRaw = Number(msg.messageTimestamp?.low ?? msg.messageTimestamp ?? 0);
         const tsMs = tsRaw > 1e12 ? tsRaw : tsRaw * 1000;
-        if (tsMs > 0 && (Date.now() - tsMs > 25000)) return;
+        if (tsMs > 0 && (Date.now() - tsMs > 120000)) return;
 
         const from = msg.key.remoteJid;
         const isGrupo = from.endsWith('@g.us');
