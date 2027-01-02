@@ -49,10 +49,13 @@ async function iniciarAllium() {
     shouldIgnoreJid: j => !j || j.endsWith('@broadcast') || j === 'status@broadcast',
     getMessage: async () => undefined,
     retryRequestDelayMs: 250,
+    keepAliveIntervalMs: 15000,
     cachedGroupMetadata: async (jid) => cacheGrupos.get(jid)
   });
 
   sock.ev.on('creds.update', saveCreds);
+  process.once('SIGINT', () => { try { sock.end(); } catch {} process.exit(0); });
+  process.once('SIGTERM', () => { try { sock.end(); } catch {} process.exit(0); });
   sock.ev.on('groups.update', ([ev]) => { if (ev?.id && cacheGrupos.has(ev.id)) cacheGrupos.set(ev.id, { ...cacheGrupos.get(ev.id), ...ev }); });
 
   sock.ev.on('connection.update', ({ connection, lastDisconnect }) => {
@@ -86,7 +89,7 @@ async function iniciarAllium() {
 
         const tsRaw = Number(msg.messageTimestamp?.low ?? msg.messageTimestamp ?? 0);
         const tsMs = tsRaw > 1e12 ? tsRaw : tsRaw * 1000;
-        if (tsMs > 0 && (tsMs < _bootTs - 5000 || Date.now() - tsMs > 20000)) return;
+        if (tsMs > 0 && (Date.now() - tsMs > 25000)) return;
 
         const from = msg.key.remoteJid;
         const isGrupo = from.endsWith('@g.us');
